@@ -60,9 +60,9 @@ export default function ResultsPanel({
         glareColor="#ffffff"
         glareOpacity={0.1}
         glareSize={260}
-        className="block shadow-[var(--card-shadow)]"
+        className="!block w-full shrink-0 shadow-[var(--card-shadow)]"
       >
-        <div className="p-4 sm:p-5">
+        <div className="w-full p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2 className="text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
@@ -147,7 +147,7 @@ export default function ResultsPanel({
       ) : null}
 
       {/* Scrollable Trap Feed */}
-      <div className="custom-scrollbar flex flex-col gap-3 lg:overflow-y-auto lg:pr-1">
+      <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-3 lg:overflow-y-auto lg:pr-1">
         {analysis && clauses.length === 0 ? (
           <Alert variant="success">
             <CheckIcon className="mt-0.5 size-4 shrink-0" />
