@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "docs(readme): add tech stack section"
+$CommitMessage = "chore(gitignore): ignore local AI skill folders and IDE caches"
 
 $ErrorActionPreference = "Stop"
 

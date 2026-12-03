@@ -22,3 +22,13 @@ Thumbs.db
 
 # Generated exports
 bs-detector-annotated.png
+
+# AI agent skills & local IDE/tooling caches
+.agents/
+.claude/
+.cortex/
+.grok/
+skills/
+skills-lock.json
+.taste-skill/
+.vscode/
