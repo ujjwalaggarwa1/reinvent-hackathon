@@ -1,7 +1,21 @@
+# Secrets & environment files (never commit .env)
 .env
-backend/.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Dependencies & build outputs
 node_modules/
-frontend/node_modules/
-frontend/dist/
+**/node_modules/
 dist/
+**/dist/
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+
+# Generated exports
 bs-detector-annotated.png
