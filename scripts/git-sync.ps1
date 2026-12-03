@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "chore(git): add dev micro-commit and push helper script"
+$CommitMessage = "feat(ui): polish frontend with Taste Skill, GlareHover, and CountUp"
 
 $ErrorActionPreference = "Stop"
 

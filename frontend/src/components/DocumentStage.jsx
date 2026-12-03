@@ -244,10 +244,30 @@ export default function DocumentStage({
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`relative flex min-h-[420px] lg:min-h-[600px] w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--bg-stage)] border transition-colors ${
+        className={`relative flex min-h-[420px] lg:min-h-[600px] w-full flex-col items-center justify-center overflow-hidden rounded-xl bg-[var(--bg-stage)] border transition-colors ${
           dragOver ? 'border-[var(--accent-amber)] ring-2 ring-[var(--accent-amber)]/30' : 'border-[var(--border-subtle)]'
         }`}
       >
+        <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0a0c10]/80 px-3.5 py-2 text-[11px] font-medium text-slate-300 backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${
+                cameraActive
+                  ? 'bg-[var(--accent-red)] animate-pulse'
+                  : clauses?.length > 0
+                    ? 'bg-[var(--accent-amber)]'
+                    : 'bg-slate-400'
+              }`}
+            />
+            <span>{cameraActive ? 'Live Camera AR' : 'Document Inspector'}</span>
+          </div>
+          <span className="tabular-nums text-slate-400">
+            {clauses?.length > 0
+              ? `${clauses.length} ${clauses.length === 1 ? 'trap' : 'traps'} mapped`
+              : 'Drop image or choose example'}
+          </span>
+        </div>
         {cameraActive ? (
           <video
             ref={videoRef}

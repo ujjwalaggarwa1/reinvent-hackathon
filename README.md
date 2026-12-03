@@ -60,8 +60,10 @@ reinvent-hackathon/
 │       │   ├── Icons.jsx         # Uniform-stroke SVG icon system
 │       │   ├── TopBar.jsx        # Header, status pill, Light/Dark toggle, collapsible API Key drawer
 │       │   ├── DocumentStage.jsx # Camera/Upload/Paste/Examples toolbar, Read Aloud controls, AR canvas
-│       │   ├── ResultsPanel.jsx  # Risk Score, Big Traps / Watch Outs counts, interactive trap cards
+│       │   ├── ResultsPanel.jsx  # Risk Score (CountUp), GlareHover verdict banner, interactive trap cards
 │       │   ├── Modals.jsx        # PasteTextModal & FightBackModal (with LatticeLoader)
+│       │   ├── GlareHover.jsx    # React Bits optical glare hover container (@react-bits)
+│       │   ├── CountUp.jsx       # React Bits animated risk score counter (@react-bits)
 │       │   ├── LatticeLoader.jsx # Animated React Bits lattice status & stopwatch loader
 │       │   ├── SpotlightCard.jsx # React Bits cursor-tracking spotlight trap cards
 │       │   └── ShinyText.jsx     # React Bits metallic text sweep component

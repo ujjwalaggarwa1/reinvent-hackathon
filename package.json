@@ -9,5 +9,8 @@
     "build": "npm --prefix frontend run build",
     "build:pages": "npm --prefix frontend run build && node -e \"const fs=require('fs'),path=require('path');fs.rmSync('assets',{recursive:true,force:true});fs.cpSync('frontend/dist/assets','assets',{recursive:true});fs.copyFileSync('frontend/dist/index.html','index.html');\"",
     "test": "node tests/verify.mjs"
+  },
+  "devDependencies": {
+    "shadcn": "^4.24.0"
   }
 }

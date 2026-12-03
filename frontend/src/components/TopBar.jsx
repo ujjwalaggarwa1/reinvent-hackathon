@@ -35,7 +35,7 @@ export default function TopBar({
   };
 
   return (
-    <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-red-soft)] text-[var(--accent-red)]">
