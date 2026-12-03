@@ -74,6 +74,8 @@ reinvent-hackathon/
 │           └── canvasOverlay.js  # Aspect-ratio-aware box_2d mapping & canvas hit-testing
 ├── samples/
 │   └── README.md                 # Drop custom sample contract images here (scanned once, then hardcoded)
+├── scripts/
+│   └── git-sync.ps1              # Helper script for micro-commit & push on dev (protects main & .env)
 ├── tests/
 │   └── verify.mjs                # Automated suite (structure, themes, samples, .env parser, backend API)
 ├── .env.example                  # Template for GEMINI_API_KEY, PORT, and BACKEND_PORT
