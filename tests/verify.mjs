@@ -28,6 +28,8 @@ function testStructureAndNoAws() {
     'frontend/src/components/ResultsPanel.jsx',
     'frontend/src/components/Modals.jsx',
     'frontend/src/components/LatticeLoader.jsx',
+    'frontend/src/data/sampleResponses.json',
+    'samples/README.md',
     'frontend/src/utils/samples.js',
     'frontend/src/utils/geminiClient.js',
     'frontend/src/utils/canvasOverlay.js',
@@ -152,9 +154,45 @@ async function testDocCache() {
   console.log('[PASS] SHA-256 document hashing and browser cache recovery verified');
 }
 
+async function testCustomSamplesHardcoding() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-samples-'));
+  const tmpHardcoded = path.join(tmpDir, 'sampleResponses.json');
+  fs.writeFileSync(path.join(tmpDir, 'demo.png'), Buffer.from([137, 80, 78, 71]));
+
+  const srv = createBackendServer({ samplesDir: tmpDir, hardcodedPath: tmpHardcoded });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const { port } = srv.address();
+
+  try {
+    const list1 = await (await fetch(`http://127.0.0.1:${port}/api/samples`)).json();
+    assert.equal(list1.samples.length, 1);
+    assert.equal(list1.samples[0].filename, 'demo.png');
+    assert.equal(list1.samples[0].hardcodedAnalysis, null);
+
+    const imgRes = await fetch(`http://127.0.0.1:${port}/samples/demo.png`);
+    assert.equal(imgRes.status, 200);
+
+    const analysis = { document_type: 'Demo', overall_bs_score: 77, clauses: [] };
+    const saveRes = await fetch(`http://127.0.0.1:${port}/api/samples/hardcode`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: 'demo.png', analysis })
+    });
+    assert.equal(saveRes.status, 200);
+
+    const list2 = await (await fetch(`http://127.0.0.1:${port}/api/samples`)).json();
+    assert.deepEqual(list2.samples[0].hardcodedAnalysis, analysis);
+    console.log('[PASS] Custom samples/ folder & one-time hardcoding endpoints verified');
+  } finally {
+    srv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 testStructureAndNoAws();
 testSampleContracts();
 testLoadEnv();
 await testDocCache();
 await testBackendEndpoints();
+await testCustomSamplesHardcoding();
 console.log('\nALL TESTS PASSED');

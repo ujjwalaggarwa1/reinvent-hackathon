@@ -20,6 +20,7 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 - **SHA-256 Browser Cache**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`.
 - **Automatic Own-Key Fallback**: If the backend or Gemini model is busy (`429`/`502`/`503`) or unreachable, the `⚙️ API Key` drawer opens automatically and user-provided keys bypass the proxy to call Gemini directly.
 - **LatticeLoader (`React Bits`)**: Displays a live animated 3x3 lattice progress indicator with stopwatch (`Checking document` / `Writing email` -> `Checked in X.Xs` / `Failed after X.Xs`) whenever waiting on Gemini or slow networks.
+- **Custom `samples/` One-Time Hardcoding**: Drop any contract image into `samples/` to show it in the dropdown; the very first scan calls Gemini once and permanently hardcodes the response into `frontend/src/data/sampleResponses.json` so it never calls the backend again.
 - **Actionable Counter-Moves**:
   - **✉️ Help Me Say No**: Drafts a ready-to-send opt-out or contract redline email (powered by `gemini-2.5-flash` or demo templates).
   - **💾 Save Image**: Exports `bs-detector-annotated.png` with highlighted boxes baked onto the document.
@@ -55,11 +56,15 @@ reinvent-hackathon/
 │       │   ├── ResultsPanel.jsx  # Risk Score, Big Traps / Watch Outs counts, interactive trap cards
 │       │   ├── Modals.jsx        # PasteTextModal & FightBackModal (with LatticeLoader)
 │       │   └── LatticeLoader.jsx # Animated React Bits lattice status & stopwatch loader
+│       ├── data/
+│       │   └── sampleResponses.json # Permanently hardcoded responses for custom samples/ images
 │       └── utils/
 │           ├── samples.js        # 4 sample contracts + text-to-document canvas renderer
 │           ├── geminiClient.js   # /api/config, /api/gemini vision scan, direct fallback & email drafting
 │           ├── docCache.js       # SHA-256 document hashing & localStorage response recovery
 │           └── canvasOverlay.js  # Aspect-ratio-aware box_2d mapping & canvas hit-testing
+├── samples/
+│   └── README.md                 # Drop custom sample contract images here (scanned once, then hardcoded)
 ├── tests/
 │   └── verify.mjs                # Automated suite (structure, themes, samples, .env parser, backend API)
 ├── .env.example                  # Template for GEMINI_API_KEY, PORT, and BACKEND_PORT

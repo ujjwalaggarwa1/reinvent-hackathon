@@ -7,10 +7,13 @@ import { drawBoxesOnContext } from './utils/canvasOverlay.js';
 import {
   buildFallbackEmail,
   draftFightBackEmail,
+  fetchCustomSamples,
   fetchServerConfig,
+  hardcodeSampleResponse,
   isBackendBusyOrKeyIssue,
   scanDocumentImage
 } from './utils/geminiClient.js';
+import hardcodedSampleMap from './data/sampleResponses.json';
 import {
   computeContentHash,
   getCachedAnalysis,
@@ -30,6 +33,7 @@ export default function App() {
 
   const [sourceMode, setSourceMode] = useState('sample');
   const [sampleKey, setSampleKey] = useState('saas');
+  const [customSamples, setCustomSamples] = useState([]);
   const [stillSrc, setStillSrc] = useState('');
   const [currentDocHash, setCurrentDocHash] = useState('');
   const [sampleAnalysis, setSampleAnalysis] = useState(null);
@@ -111,17 +115,46 @@ export default function App() {
   }, []);
 
   const loadSample = useCallback(
-    (key) => {
+    (key, overrideList = null) => {
       stopWebcam();
       setSourceMode('sample');
       setSampleKey(key);
+
+      if (key.startsWith('custom:')) {
+        const filename = key.slice('custom:'.length);
+        const list = overrideList || customSamples;
+        const found = list.find((s) => s.filename === filename);
+        if (!found) return;
+
+        setStillSrc(found.url);
+        setCurrentDocHash(`custom-sample:${filename}`);
+        const baked =
+          hardcodedSampleMap[filename] ||
+          found.hardcodedAnalysis ||
+          getCachedAnalysis(`custom-sample:${filename}`);
+        if (baked) {
+          setSampleAnalysis(baked);
+          applyAnalysis(baked);
+          showToast('📌 Loaded hardcoded sample result (0 API calls)', 2800);
+        } else {
+          setSampleAnalysis(null);
+          clearResults();
+          setDocTitle(filename);
+          showToast(
+            'New sample loaded — click "Check for Traps" once to scan & hardcode it.',
+            4500
+          );
+        }
+        return;
+      }
+
       setCurrentDocHash(`sample:${key}`);
       const sample = renderSample(key);
       setStillSrc(sample.dataUrl);
       setSampleAnalysis(sample.analysis);
       applyAnalysis(sample.analysis);
     },
-    [applyAnalysis, stopWebcam]
+    [applyAnalysis, clearResults, customSamples, showToast, stopWebcam]
   );
 
   useEffect(() => {
@@ -132,6 +165,9 @@ export default function App() {
   useEffect(() => {
     fetchServerConfig().then((cfg) => {
       setHasServerKey(Boolean(cfg.hasServerKey));
+    });
+    fetchCustomSamples().then((list) => {
+      if (list.length > 0) setCustomSamples(list);
     });
     loadSample('saas');
     return () => {
@@ -169,19 +205,12 @@ export default function App() {
   const runScan = useCallback(async () => {
     if (isScanning) return;
 
+    if (sourceMode === 'sample' && sampleAnalysis) {
+      applyAnalysis(sampleAnalysis);
+      return;
+    }
+
     if (!hasActiveKey) {
-      if (sourceMode === 'sample' && sampleAnalysis) {
-        clearTimeout(loaderTimerRef.current);
-        setIsScanning(true);
-        setLoaderStatus('working');
-        setTimeout(() => {
-          applyAnalysis(sampleAnalysis);
-          setIsScanning(false);
-          setLoaderStatus('done');
-          loaderTimerRef.current = setTimeout(() => setLoaderStatus('idle'), 3500);
-        }, 650);
-        return;
-      }
       showToast('Add GEMINI_API_KEY in .env or ⚙️ API Key to scan live documents.');
       return;
     }
@@ -208,6 +237,19 @@ export default function App() {
     try {
       const analysis = await scanDocumentImage(apiKey.trim(), base64Jpeg);
       saveCachedAnalysis(hash, analysis, { docTitle });
+
+      if (sourceMode === 'sample' && sampleKey.startsWith('custom:')) {
+        const filename = sampleKey.slice('custom:'.length);
+        const saved = await hardcodeSampleResponse(filename, analysis);
+        setSampleAnalysis(analysis);
+        setCustomSamples((prev) =>
+          prev.map((s) => (s.filename === filename ? { ...s, hardcodedAnalysis: analysis } : s))
+        );
+        if (saved) {
+          showToast('📌 Sample scanned once & hardcoded to frontend!', 4000);
+        }
+      }
+
       applyAnalysis(analysis);
       setLoaderStatus('done');
     } catch (err) {
@@ -460,6 +502,7 @@ export default function App() {
         <DocumentStage
           sourceMode={sourceMode}
           sampleKey={sampleKey}
+          customSamples={customSamples}
           stillSrc={stillSrc}
           isWebcamActive={isWebcamActive}
           videoRef={videoRef}

@@ -5,6 +5,15 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
+const DEFAULT_SAMPLES_DIR = path.join(ROOT_DIR, 'samples');
+const DEFAULT_HARDCODED_PATH = path.join(ROOT_DIR, 'frontend', 'src', 'data', 'sampleResponses.json');
+
+const IMAGE_MIME_TYPES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp'
+};
 
 export const GEMINI_ENDPOINT =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
@@ -78,7 +87,20 @@ function sendJson(res, statusCode, data) {
   res.end(body);
 }
 
-export function createBackendServer({ envPath } = {}) {
+function readHardcodedSamples(hardcodedPath) {
+  if (!fs.existsSync(hardcodedPath)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(hardcodedPath, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+export function createBackendServer({
+  envPath,
+  samplesDir = DEFAULT_SAMPLES_DIR,
+  hardcodedPath = DEFAULT_HARDCODED_PATH
+} = {}) {
   const getApiKey = (headerKey) => {
     const fileEnv = loadCombinedEnv(envPath);
     return (headerKey || fileEnv.GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
@@ -99,6 +121,61 @@ export function createBackendServer({ envPath } = {}) {
 
     if (req.method === 'GET' && urlPath === '/api/health') {
       sendJson(res, 200, { ok: true, service: 'bs-detector-backend' });
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/samples') {
+      const hardcoded = readHardcodedSamples(hardcodedPath);
+      const files = fs.existsSync(samplesDir)
+        ? fs.readdirSync(samplesDir).filter((name) => {
+            const ext = path.extname(name).toLowerCase();
+            return Boolean(IMAGE_MIME_TYPES[ext]);
+          })
+        : [];
+
+      const samples = files.map((filename) => ({
+        id: `custom:${filename}`,
+        filename,
+        url: `/samples/${encodeURIComponent(filename)}`,
+        hardcodedAnalysis: hardcoded[filename] || null
+      }));
+      sendJson(res, 200, { samples });
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/samples/hardcode') {
+      try {
+        const { filename, analysis } = await readJsonBody(req);
+        if (!filename || !analysis || typeof filename !== 'string') {
+          sendJson(res, 400, { error: { message: 'Missing filename or analysis' } });
+          return;
+        }
+        const safeName = path.basename(filename);
+        const current = readHardcodedSamples(hardcodedPath);
+        current[safeName] = analysis;
+        fs.mkdirSync(path.dirname(hardcodedPath), { recursive: true });
+        fs.writeFileSync(hardcodedPath, JSON.stringify(current, null, 2) + '\n', 'utf8');
+        sendJson(res, 200, { ok: true, filename: safeName });
+      } catch (err) {
+        sendJson(res, 500, { error: { message: err.message || 'Failed to save sample' } });
+      }
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath.startsWith('/samples/')) {
+      const requested = decodeURIComponent(urlPath.slice('/samples/'.length));
+      const safeName = path.basename(requested);
+      const fullPath = path.join(samplesDir, safeName);
+      const ext = path.extname(safeName).toLowerCase();
+      if (!IMAGE_MIME_TYPES[ext] || !fs.existsSync(fullPath)) {
+        sendJson(res, 404, { error: { message: 'Sample image not found' } });
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': IMAGE_MIME_TYPES[ext],
+        'Access-Control-Allow-Origin': '*'
+      });
+      fs.createReadStream(fullPath).pipe(res);
       return;
     }
 

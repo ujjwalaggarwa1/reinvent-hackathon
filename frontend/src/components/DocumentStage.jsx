@@ -9,6 +9,7 @@ import {
 export default function DocumentStage({
   sourceMode,
   sampleKey,
+  customSamples,
   stillSrc,
   isWebcamActive,
   videoRef,
@@ -167,10 +168,22 @@ export default function DocumentStage({
             onChange={(e) => onSelectSample(e.target.value)}
             className="cursor-pointer rounded-lg border border-strong bg-elevated px-3 py-2 text-xs font-medium text-ink"
           >
-            <option value="saas">Example: Software Terms</option>
-            <option value="gym">Example: Gym Membership</option>
-            <option value="medical">Example: Medical Consent</option>
-            <option value="lease">Example: Apartment Lease</option>
+            <optgroup label="Built-in Examples">
+              <option value="saas">Example: Software Terms</option>
+              <option value="gym">Example: Gym Membership</option>
+              <option value="medical">Example: Medical Consent</option>
+              <option value="lease">Example: Apartment Lease</option>
+            </optgroup>
+            {customSamples.length > 0 && (
+              <optgroup label="Your Samples (samples/ folder)">
+                {customSamples.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.hardcodedAnalysis ? '📌 ' : '🆕 '}
+                    {s.filename}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 

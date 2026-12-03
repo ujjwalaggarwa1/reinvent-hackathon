@@ -11,6 +11,30 @@ export async function fetchServerConfig() {
   }
 }
 
+export async function fetchCustomSamples() {
+  try {
+    const res = await fetch('/api/samples');
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.samples) ? data.samples : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function hardcodeSampleResponse(filename, analysis) {
+  try {
+    const res = await fetch('/api/samples/hardcode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename, analysis })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function isBackendBusyOrKeyIssue(err) {
   if (!err) return false;
   if ([400, 401, 403, 429, 500, 502, 503, 504].includes(err.status)) return true;
