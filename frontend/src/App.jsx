@@ -115,7 +115,7 @@ export default function App() {
   }, []);
 
   const loadSample = useCallback(
-    (key, overrideList = null) => {
+    async (key, overrideList = null) => {
       stopWebcam();
       setSourceMode('sample');
       setSampleKey(key);
@@ -126,7 +126,19 @@ export default function App() {
         const found = list.find((s) => s.filename === filename);
         if (!found) return;
 
-        setStillSrc(found.url);
+        if (found.type === 'text' || filename.toLowerCase().endsWith('.txt')) {
+          try {
+            const rawText = await (await fetch(found.url)).text();
+            const rendered = renderTextAsDocument(rawText);
+            setStillSrc(rendered.dataUrl);
+          } catch {
+            showToast('Failed to load sample text file.');
+            return;
+          }
+        } else {
+          setStillSrc(found.url);
+        }
+
         setCurrentDocHash(`custom-sample:${filename}`);
         const baked =
           hardcodedSampleMap[filename] ||

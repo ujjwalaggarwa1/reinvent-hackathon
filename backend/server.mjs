@@ -8,11 +8,12 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DEFAULT_SAMPLES_DIR = path.join(ROOT_DIR, 'samples');
 const DEFAULT_HARDCODED_PATH = path.join(ROOT_DIR, 'frontend', 'src', 'data', 'sampleResponses.json');
 
-const IMAGE_MIME_TYPES = {
+const SAMPLE_MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp'
+  '.webp': 'image/webp',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
 export const GEMINI_ENDPOINT =
@@ -129,16 +130,20 @@ export function createBackendServer({
       const files = fs.existsSync(samplesDir)
         ? fs.readdirSync(samplesDir).filter((name) => {
             const ext = path.extname(name).toLowerCase();
-            return Boolean(IMAGE_MIME_TYPES[ext]);
+            return Boolean(SAMPLE_MIME_TYPES[ext]) && name.toLowerCase() !== 'readme.md';
           })
         : [];
 
-      const samples = files.map((filename) => ({
-        id: `custom:${filename}`,
-        filename,
-        url: `/samples/${encodeURIComponent(filename)}`,
-        hardcodedAnalysis: hardcoded[filename] || null
-      }));
+      const samples = files.map((filename) => {
+        const ext = path.extname(filename).toLowerCase();
+        return {
+          id: `custom:${filename}`,
+          filename,
+          type: ext === '.txt' ? 'text' : 'image',
+          url: `/samples/${encodeURIComponent(filename)}`,
+          hardcodedAnalysis: hardcoded[filename] || null
+        };
+      });
       sendJson(res, 200, { samples });
       return;
     }
@@ -167,12 +172,12 @@ export function createBackendServer({
       const safeName = path.basename(requested);
       const fullPath = path.join(samplesDir, safeName);
       const ext = path.extname(safeName).toLowerCase();
-      if (!IMAGE_MIME_TYPES[ext] || !fs.existsSync(fullPath)) {
-        sendJson(res, 404, { error: { message: 'Sample image not found' } });
+      if (!SAMPLE_MIME_TYPES[ext] || !fs.existsSync(fullPath)) {
+        sendJson(res, 404, { error: { message: 'Sample file not found' } });
         return;
       }
       res.writeHead(200, {
-        'Content-Type': IMAGE_MIME_TYPES[ext],
+        'Content-Type': SAMPLE_MIME_TYPES[ext],
         'Access-Control-Allow-Origin': '*'
       });
       fs.createReadStream(fullPath).pipe(res);

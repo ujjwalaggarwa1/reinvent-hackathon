@@ -161,6 +161,7 @@ async function testCustomSamplesHardcoding() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-samples-'));
   const tmpHardcoded = path.join(tmpDir, 'sampleResponses.json');
   fs.writeFileSync(path.join(tmpDir, 'demo.png'), Buffer.from([137, 80, 78, 71]));
+  fs.writeFileSync(path.join(tmpDir, 'terms.txt'), 'Auto-renewal trap clause.', 'utf8');
 
   const srv = createBackendServer({ samplesDir: tmpDir, hardcodedPath: tmpHardcoded });
   await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
@@ -168,12 +169,18 @@ async function testCustomSamplesHardcoding() {
 
   try {
     const list1 = await (await fetch(`http://127.0.0.1:${port}/api/samples`)).json();
-    assert.equal(list1.samples.length, 1);
-    assert.equal(list1.samples[0].filename, 'demo.png');
-    assert.equal(list1.samples[0].hardcodedAnalysis, null);
+    assert.equal(list1.samples.length, 2);
+    const pngSample = list1.samples.find((s) => s.filename === 'demo.png');
+    const txtSample = list1.samples.find((s) => s.filename === 'terms.txt');
+    assert.equal(pngSample.type, 'image');
+    assert.equal(txtSample.type, 'text');
+    assert.equal(pngSample.hardcodedAnalysis, null);
 
     const imgRes = await fetch(`http://127.0.0.1:${port}/samples/demo.png`);
     assert.equal(imgRes.status, 200);
+    const txtRes = await fetch(`http://127.0.0.1:${port}/samples/terms.txt`);
+    assert.equal(txtRes.status, 200);
+    assert.equal(await txtRes.text(), 'Auto-renewal trap clause.');
 
     const analysis = { document_type: 'Demo', overall_bs_score: 77, clauses: [] };
     const saveRes = await fetch(`http://127.0.0.1:${port}/api/samples/hardcode`, {
