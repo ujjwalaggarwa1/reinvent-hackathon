@@ -29,6 +29,15 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 
 ---
 
+## 🛠️ Tech Stack
+
+- **Frontend:** React 19, Vite 6, Tailwind CSS v4, accessible shadcn-style UI primitives, and React Bits (`GlareHover`, `CountUp`, `SpotlightCard`, `LatticeLoader`, `ShinyText`)
+- **Backend:** Standalone Node.js HTTP proxy (`gemini-2.5-flash`) with `.env` key management and custom `samples/` one-time hardcoding
+- **Browser APIs:** `getUserMedia` (Live Camera AR), Canvas 2D (`box_2d` spatial overlay & export), Web Crypto (`SHA-256` caching), Web Speech API (Read Aloud)
+- **Zero AWS Dependencies**
+
+---
+
 ## 👥 Contributors
 
 - **Ujjwal** ([@ujjwalaggarwa1](https://github.com/ujjwalaggarwa1))

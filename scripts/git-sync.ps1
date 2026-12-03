@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "chore(brand): rename app to ClauseLens"
+$CommitMessage = "docs(readme): add tech stack section"
 
 $ErrorActionPreference = "Stop"
 
