@@ -36,16 +36,16 @@ export default function TopBar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-red-soft)] text-[var(--accent-red)]">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-red)]/25 bg-[var(--accent-red-soft)] text-[var(--accent-red)]">
             <ShieldAlertIcon className="size-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
+              <span className="truncate font-['Space_Grotesk'] text-base font-bold tracking-tight sm:text-lg">
                 ClauseLens
-              </h1>
+              </span>
               <Badge variant={isLiveReady ? 'success' : 'warning'} className="hidden sm:inline-flex">
                 <span
                   aria-hidden="true"
@@ -57,7 +57,7 @@ export default function TopBar({
               </Badge>
             </div>
             <ShinyText
-              text="Spot sneaky contract traps in plain English"
+              text="Predatory clause scanner"
               className="block truncate text-xs font-medium"
               speed={5}
             />
@@ -114,10 +114,10 @@ export default function TopBar({
               onSubmit={handleSubmit}
               className="flex flex-col gap-2.5 sm:flex-row sm:items-end"
             >
-              <div className="flex-1 min-w-0">
+              <div className="min-w-0 flex-1">
                 <label
                   htmlFor="gemini-api-key-input"
-                  className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                  className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
                 >
                   Personal Gemini API Key (optional fallback — stored locally in your browser)
                 </label>

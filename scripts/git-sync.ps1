@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "feat(samples): support hardcoded samples on Pages and reformat README"
+$CommitMessage = "feat(frontend): remake UI with Taste Skill 2.5 design system"
 
 $ErrorActionPreference = "Stop"
 

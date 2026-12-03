@@ -462,42 +462,88 @@ export default function App() {
 
       <main
         id="main-content"
-        className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.9fr)]"
+        data-enter
+        className="mx-auto flex max-w-[1440px] flex-col gap-5 px-4 py-5 sm:px-6"
       >
-        <DocumentStage
-          imageSrc={imageSrc}
-          imageDims={imageDims}
-          cameraActive={cameraActive}
-          autoCheck={autoCheck}
-          onToggleCamera={handleToggleCamera}
-          onToggleAutoCheck={setAutoCheck}
-          onCaptureFrame={handleCaptureFrame}
-          onUploadFile={handleUploadFile}
-          onOpenPasteModal={() => setPasteModalOpen(true)}
-          selectedSampleId={selectedSampleId}
-          onSelectSample={handleSelectSample}
-          customSamples={customSamples}
-          onRescan={handleRescan}
-          scanStatus={scanStatus}
-          clauses={analysis?.clauses || []}
-          activeClauseIdx={activeClauseIdx}
-          onSelectClause={setActiveClauseIdx}
-          speechState={speechState}
-          onPlaySpeech={handlePlaySpeech}
-          onPauseSpeech={handlePauseSpeech}
-          onStopSpeech={stopSpeech}
-          videoRef={videoRef}
-        />
+        <section className="flex flex-col justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-end">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+              Spot predatory fine print in seconds.
+            </h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Gemini 2.5 Flash maps hidden traps onto any contract photo, webcam feed, or pasted text.
+            </p>
+          </div>
 
-        <ResultsPanel
-          analysis={analysis}
-          errorMsg={errorMsg}
-          activeClauseIdx={activeClauseIdx}
-          onSelectClause={setActiveClauseIdx}
-          onOpenFightBack={handleOpenFightBack}
-          onSaveAnnotatedImage={handleSaveAnnotatedImage}
-        />
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {[
+              { id: 'saas', label: 'SaaS Terms' },
+              { id: 'gym', label: 'Gym Contract' },
+              { id: 'medical', label: 'Medical Waiver' },
+              { id: 'lease', label: 'Apartment Lease' }
+            ].map((item) => {
+              const active = selectedSampleId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectSample(item.id)}
+                  className={`h-8 rounded-lg border px-2.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] cursor-pointer ${
+                    active
+                      ? 'border-[var(--text-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.32fr)_minmax(350px,0.88fr)]">
+          <DocumentStage
+            imageSrc={imageSrc}
+            imageDims={imageDims}
+            cameraActive={cameraActive}
+            autoCheck={autoCheck}
+            onToggleCamera={handleToggleCamera}
+            onToggleAutoCheck={setAutoCheck}
+            onCaptureFrame={handleCaptureFrame}
+            onUploadFile={handleUploadFile}
+            onOpenPasteModal={() => setPasteModalOpen(true)}
+            selectedSampleId={selectedSampleId}
+            onSelectSample={handleSelectSample}
+            customSamples={customSamples}
+            onRescan={handleRescan}
+            scanStatus={scanStatus}
+            clauses={analysis?.clauses || []}
+            activeClauseIdx={activeClauseIdx}
+            onSelectClause={setActiveClauseIdx}
+            speechState={speechState}
+            onPlaySpeech={handlePlaySpeech}
+            onPauseSpeech={handlePauseSpeech}
+            onStopSpeech={stopSpeech}
+            videoRef={videoRef}
+          />
+
+          <ResultsPanel
+            analysis={analysis}
+            errorMsg={errorMsg}
+            activeClauseIdx={activeClauseIdx}
+            onSelectClause={setActiveClauseIdx}
+            onOpenFightBack={handleOpenFightBack}
+            onSaveAnnotatedImage={handleSaveAnnotatedImage}
+          />
+        </div>
       </main>
+
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-panel)]/60">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-[var(--text-muted)] sm:px-6">
+          <span>ClauseLens · Gemini 2.5 Flash Spatial OCR</span>
+          <span>Local SHA-256 caching · Zero AWS dependencies</span>
+        </div>
+      </footer>
 
       <PasteTextModal
         open={pasteModalOpen}
