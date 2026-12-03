@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinePrint BS-Detector — Spot Contract Traps in Seconds</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Friendly Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">🔍</div>
+        <div class="brand-text">
+          <h1>FinePrint BS-Detector</h1>
+          <p class="subtitle">Point your camera or drop a contract. We highlight the sneaky traps in plain English.</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="status-pill" id="engineStatus" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span class="status-label">Example Mode Ready</span>
+        </div>
+
+        <button id="settingsBtn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false">
+          ⚙️ API Key
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible API Key Drawer (hidden by default so beginners aren't overwhelmed) -->
+    <div class="settings-bar" id="settingsBar" hidden>
+      <div class="settings-inner">
+        <label for="apiKeyInput" class="settings-label">Optional Gemini API Key (only needed if not set in <code>.env</code>):</label>
+        <div class="api-key-group">
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="Paste your Gemini API key here..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="toggleKeyBtn" class="btn btn-ghost btn-icon" type="button" aria-label="Show or hide API key">
+            <span id="toggleKeyIcon">Show</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- Left: Document Viewer -->
+      <section class="lens-panel" aria-label="Document Viewer">
+        <div class="lens-toolbar">
+          <div class="source-tabs" role="tablist" aria-label="Choose a document">
+            <button id="btnCamera" class="btn btn-primary" type="button">
+              📷 Use Camera
+            </button>
+            <label for="fileInput" class="btn btn-secondary upload-label" tabindex="0">
+              🖼️ Upload Photo
+              <input id="fileInput" type="file" accept="image/*" hidden />
+            </label>
+            <button id="btnPasteText" class="btn btn-secondary" type="button">
+              📝 Paste Text
+            </button>
+            <div class="demo-dropdown">
+              <label for="demoSelect" class="sr-only">Try an example</label>
+              <select id="demoSelect" class="select-input" aria-label="Try an example">
+                <option value="saas">Example: Software Terms</option>
+                <option value="gym">Example: Gym Membership</option>
+                <option value="medical">Example: Medical Consent</option>
+                <option value="lease">Example: Apartment Lease</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="scan-controls">
+            <label class="toggle-wrap" title="Read the biggest traps out loud">
+              <input id="voiceToggle" type="checkbox" />
+              <span class="toggle-track"></span>
+              <span class="toggle-text">🔊 Read Aloud</span>
+            </label>
+            <label class="toggle-wrap" title="Keep scanning your camera automatically">
+              <input id="autoScanToggle" type="checkbox" />
+              <span class="toggle-track"></span>
+              <span class="toggle-text">Auto-Check</span>
+            </label>
+            <button id="scanNowBtn" class="btn btn-danger" type="button">
+              🔍 Check for Traps
+            </button>
+          </div>
+        </div>
+
+        <!-- Document Stage -->
+        <div class="ar-stage" id="arStage">
+          <video id="webcamVideo" autoplay playsinline muted hidden></video>
+          <img id="stillImage" alt="Your contract or document" hidden />
+          <canvas id="overlayCanvas" aria-label="Highlighted contract traps"></canvas>
+
+          <!-- Subtle Corner Guides -->
+          <div class="reticle reticle-tl" aria-hidden="true"></div>
+          <div class="reticle reticle-tr" aria-hidden="true"></div>
+          <div class="reticle reticle-bl" aria-hidden="true"></div>
+          <div class="reticle reticle-br" aria-hidden="true"></div>
+
+          <!-- Scan Sweep Line -->
+          <div class="scan-sweep" id="scanSweep" aria-hidden="true"></div>
+
+          <!-- Dropzone Overlay -->
+          <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+            <div class="drop-box">
+              <span class="drop-kicker">DROP IT HERE</span>
+              <strong>Let go to check this document for traps</strong>
+            </div>
+          </div>
+
+          <!-- Friendly Toast -->
+          <div class="stage-toast" id="stageToast" role="alert" hidden></div>
+
+          <!-- Simple Helper Tip at Bottom -->
+          <div class="stage-hud">
+            <span id="hudResolution">Tip: Click any colored box to read what it means</span>
+            <span id="hudCoords">0 traps found</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Plain-English Results -->
+      <aside class="intel-panel" aria-label="What We Found">
+        <div class="intel-header">
+          <div>
+            <span class="kicker" id="verdictKicker">PLAIN-ENGLISH SUMMARY</span>
+            <h2 id="docTypeHeading">CloudSync Enterprise SaaS Terms of Service</h2>
+          </div>
+          <div class="bs-meter" id="bsMeter" title="How sketchy this contract is (0 = safe, 100 = very sketchy)">
+            <span class="bs-label">RISK SCORE</span>
+            <span class="bs-value" id="bsScoreValue">--</span>
+          </div>
+        </div>
+
+        <div class="intel-summary-bar">
+          <div class="count-chip critical">
+            <span class="dot"></span>
+            <span id="criticalCount">0</span> Big Traps
+          </div>
+          <div class="count-chip warning">
+            <span class="dot"></span>
+            <span id="warningCount">0</span> Watch Outs
+          </div>
+          <div class="summary-actions">
+            <button id="exportPngBtn" class="btn btn-secondary btn-xs" type="button" title="Save image with highlights">
+              💾 Save Image
+            </button>
+            <button id="fightBackAllBtn" class="btn btn-danger btn-xs" type="button" title="Write an email to push back on these traps">
+              ✉️ Help Me Say No
+            </button>
+            <button id="clearBoxesBtn" class="btn btn-ghost btn-xs" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="clause-list" id="clauseList" role="list">
+          <!-- Populated dynamically -->
+        </div>
+
+        <footer class="intel-footer">
+          <p>
+            <strong>Note:</strong> This tool translates confusing fine print into everyday English so you don't get tricked. It is not formal legal advice.
+          </p>
+        </footer>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Paste Text Modal -->
+  <dialog id="pasteModal" class="modal-dialog" aria-labelledby="pasteModalTitle">
+    <form method="dialog" class="modal-card" id="pasteForm">
+      <div class="modal-header">
+        <div>
+          <span class="kicker">PASTE ANY CONTRACT</span>
+          <h3 id="pasteModalTitle">Paste the fine print below</h3>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs" id="closePasteBtn">Close</button>
+      </div>
+      <textarea
+        id="pasteTextArea"
+        rows="9"
+        placeholder="Copy & paste any Terms of Service, lease, or email here..."
+      ></textarea>
+      <div class="modal-footer">
+        <span class="modal-hint">We'll highlight the sneaky parts for you</span>
+        <button type="submit" class="btn btn-danger">Check This Text</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Fight-Back Email Modal -->
+  <dialog id="fightBackModal" class="modal-dialog" aria-labelledby="fightBackTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="kicker">READY-TO-SEND EMAIL</span>
+          <h3 id="fightBackTitle">Email to Push Back or Opt Out</h3>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs" id="closeFightBackBtn">Close</button>
+      </div>
+      <pre id="fightBackOutput" class="fightback-pre"></pre>
+      <div class="modal-footer">
+        <span class="modal-hint" id="fightBackHint">Copy and send this to customer support</span>
+        <button type="button" class="btn btn-primary" id="copyFightBackBtn">📋 Copy Email</button>
+      </div>
+    </div>
+  </dialog>
+
+  <canvas id="captureCanvas" hidden></canvas>
+
+  <script src="samples.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
