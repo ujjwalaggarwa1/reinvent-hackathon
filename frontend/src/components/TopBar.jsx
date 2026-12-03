@@ -6,9 +6,10 @@ export default function TopBar({
   hasServerKey,
   isScanning,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  showSettings,
+  onToggleSettings
 }) {
-  const [showSettings, setShowSettings] = useState(false);
   const [revealKey, setRevealKey] = useState(false);
 
   const hasActiveKey = Boolean(apiKey.trim() || hasServerKey);
@@ -65,7 +66,7 @@ export default function TopBar({
           <button
             type="button"
             aria-expanded={showSettings}
-            onClick={() => setShowSettings((prev) => !prev)}
+            onClick={onToggleSettings}
             className="inline-flex items-center gap-1.5 rounded-lg border border-strong bg-elevated px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-hover"
           >
             ⚙️ API Key
@@ -77,7 +78,7 @@ export default function TopBar({
         <div className="border-b border-subtle bg-elevated px-5 py-2.5">
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="apiKeyInput" className="text-xs text-ink-secondary">
-              Optional Gemini API Key (only needed if not set in{' '}
+              Use your own free Gemini API key (overrides server if busy or not set in{' '}
               <code className="rounded bg-page px-1.5 py-0.5 text-[11px] text-ink">.env</code>):
             </label>
             <div className="flex items-center rounded-lg border border-strong bg-page px-2.5 py-1 focus-within:border-blue-500">

@@ -1,3 +1,6 @@
+const DIRECT_GEMINI_ENDPOINT =
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
 export async function fetchServerConfig() {
   try {
     const res = await fetch('/api/config');
@@ -6,6 +9,64 @@ export async function fetchServerConfig() {
   } catch {
     return { hasServerKey: false };
   }
+}
+
+export function isBackendBusyOrKeyIssue(err) {
+  if (!err) return false;
+  if ([400, 401, 403, 429, 500, 502, 503, 504].includes(err.status)) return true;
+  const msg = String(err.message || '').toLowerCase();
+  return /busy|overloaded|quota|rate|limit|unavailable|timeout|failed to fetch|network|api key/.test(
+    msg
+  );
+}
+
+async function callGeminiWithFallback(apiKey, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers['X-Gemini-Api-Key'] = apiKey;
+
+  let res;
+  try {
+    res = await fetch('/api/gemini', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body)
+    });
+  } catch (networkErr) {
+    if (apiKey) {
+      res = await fetch(`${DIRECT_GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    } else {
+      const err = new Error('Backend unreachable. Add your own Gemini API key in ⚙️ API Key.');
+      err.status = 503;
+      throw err;
+    }
+  }
+
+  // If proxy returned 502/503/504 and the user provided their own key, retry directly
+  if ([502, 503, 504].includes(res.status) && apiKey) {
+    res = await fetch(`${DIRECT_GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  }
+
+  if (!res.ok) {
+    const errJson = await res.json().catch(() => ({}));
+    const rawMsg = errJson?.error?.message || `HTTP ${res.status}`;
+    const err = new Error(
+      [429, 500, 502, 503, 504].includes(res.status)
+        ? `AI is busy (${rawMsg}). You can paste your own Gemini API key above to continue.`
+        : rawMsg
+    );
+    err.status = res.status;
+    throw err;
+  }
+
+  return res.json();
 }
 
 export async function scanDocumentImage(apiKey, base64Jpeg) {
@@ -78,21 +139,7 @@ export async function scanDocumentImage(apiKey, base64Jpeg) {
     }
   };
 
-  const headers = { 'Content-Type': 'application/json' };
-  if (apiKey) headers['X-Gemini-Api-Key'] = apiKey;
-
-  const res = await fetch('/api/gemini', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) {
-    const errJson = await res.json().catch(() => ({}));
-    throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
-  }
-
-  const data = await res.json();
+  const data = await callGeminiWithFallback(apiKey, body);
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!rawText) throw new Error('Empty response from Gemini');
 
@@ -135,19 +182,9 @@ export async function draftFightBackEmail(apiKey, docName, clauses) {
     )
   ].join('\n');
 
-  const headers = { 'Content-Type': 'application/json' };
-  if (apiKey) headers['X-Gemini-Api-Key'] = apiKey;
-
-  const res = await fetch('/api/gemini', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3 }
-    })
+  const data = await callGeminiWithFallback(apiKey, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.3 }
   });
-
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
   return data?.candidates?.[0]?.content?.parts?.[0]?.text || buildFallbackEmail(docName, clauses);
 }

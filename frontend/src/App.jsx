@@ -8,6 +8,7 @@ import {
   buildFallbackEmail,
   draftFightBackEmail,
   fetchServerConfig,
+  isBackendBusyOrKeyIssue,
   scanDocumentImage
 } from './utils/geminiClient.js';
 import {
@@ -25,6 +26,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'dark');
   const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEY) || '');
   const [hasServerKey, setHasServerKey] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const [sourceMode, setSourceMode] = useState('sample');
   const [sampleKey, setSampleKey] = useState('saas');
@@ -195,7 +197,10 @@ export default function App() {
       saveCachedAnalysis(hash, analysis, { docTitle });
       applyAnalysis(analysis);
     } catch (err) {
-      showToast(`Scan error: ${err.message}`, 5500);
+      if (isBackendBusyOrKeyIssue(err)) {
+        setShowSettings(true);
+      }
+      showToast(`Scan error: ${err.message}`, 6000);
     } finally {
       setIsScanning(false);
     }
@@ -409,6 +414,9 @@ export default function App() {
         hint: 'Written by Gemini 2.5 Flash — review before sending'
       });
     } catch (err) {
+      if (isBackendBusyOrKeyIssue(err)) {
+        setShowSettings(true);
+      }
       setFightBack({
         open: true,
         content: buildFallbackEmail(docTitle, targetClauses),
@@ -426,6 +434,8 @@ export default function App() {
         isScanning={isScanning}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        showSettings={showSettings}
+        onToggleSettings={() => setShowSettings((prev) => !prev)}
       />
 
       <main className="grid min-h-0 flex-1 grid-cols-1 lg:h-[calc(100vh-69px)] lg:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.9fr)] lg:overflow-hidden">
