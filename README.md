@@ -246,6 +246,7 @@ Clauses to challenge:
 - `dev`: Active development branch (merged into `main` when ready).
 
 ```powershell
-npm test        # Runs tests/verify.mjs
-npm run build   # Builds frontend/dist/
+npm test         # Runs tests/verify.mjs
+npm run build    # Builds frontend/dist/
+npm run build:pages  # Builds frontend and outputs root index.html + assets/ for GitHub Pages
 ```

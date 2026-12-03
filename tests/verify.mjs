@@ -16,6 +16,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 
 function testStructureAndNoAws() {
   const requiredFiles = [
+    'index.html',
     'backend/server.mjs',
     'backend/package.json',
     'frontend/package.json',
@@ -50,6 +51,9 @@ function testStructureAndNoAws() {
   const css = fs.readFileSync(path.join(ROOT, 'frontend/src/styles.css'), 'utf8');
   assert.ok(css.includes(':root') && css.includes('.dark'), 'styles.css must define :root and .dark theme variables');
   assert.ok(css.includes('@import "tailwindcss";'), 'styles.css must import Tailwind CSS');
+
+  const rootHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(rootHtml.includes('./assets/'), 'root index.html must reference relative ./assets/ for GitHub Pages');
 
   console.log(`[PASS] Separate frontend/backend structure, Tailwind CSS, :root/.dark themes, and zero AWS verified`);
 }

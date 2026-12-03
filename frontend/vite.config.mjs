@@ -6,6 +6,7 @@ const frontendPort = Number(process.env.PORT || 8000);
 const backendPort = Number(process.env.BACKEND_PORT || 8001);
 
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss()],
   server: {
     host: '127.0.0.1',

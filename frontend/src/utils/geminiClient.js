@@ -69,8 +69,8 @@ async function callGeminiWithFallback(apiKey, body) {
     }
   }
 
-  // If proxy returned 502/503/504 and the user provided their own key, retry directly
-  if ([502, 503, 504].includes(res.status) && apiKey) {
+  // If proxy returned 404/405 (static host like GitHub Pages) or 502/503/504 and user has a key, retry directly
+  if ([404, 405, 502, 503, 504].includes(res.status) && apiKey) {
     res = await fetch(`${DIRECT_GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
