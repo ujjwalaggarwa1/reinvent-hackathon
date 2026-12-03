@@ -115,33 +115,33 @@ export default function DocumentStage({
       ? '⏸️ Pause'
       : speechState === 'paused'
         ? '▶️ Resume'
-        : '🔊 Read Aloud';
+        : '🔊 Listen';
 
   return (
     <section
       className="flex min-h-0 flex-col gap-3 border-b border-subtle bg-page p-4 lg:h-full lg:border-r lg:border-b-0 lg:p-5"
       aria-label="Document Viewer"
     >
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Choose a document">
+      {/* Streamlined Action Bar for Busy Users */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-subtle bg-panel p-2.5 shadow-[var(--card-shadow)]">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Input source">
           <button
             type="button"
             onClick={onToggleCamera}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               isWebcamActive
                 ? 'bg-trap-green text-slate-950'
                 : 'bg-btn-primary text-btn-primary-ink hover:opacity-90'
             }`}
           >
-            {isWebcamActive ? '⏹️ Stop Camera' : '📷 Use Camera'}
+            {isWebcamActive ? '⏹️ Stop Camera' : '📷 Camera'}
           </button>
 
           <label
             tabIndex={0}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-strong bg-elevated px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-hover"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 text-xs font-semibold text-ink hover:bg-hover"
           >
-            🖼️ Upload Photo
+            🖼️ Upload
             <input
               type="file"
               accept="image/*"
@@ -157,25 +157,25 @@ export default function DocumentStage({
           <button
             type="button"
             onClick={onOpenPaste}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-strong bg-elevated px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-hover"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-elevated px-3 py-1.5 text-xs font-semibold text-ink hover:bg-hover"
           >
-            📝 Paste Text
+            📝 Paste
           </button>
 
           <select
             aria-label="Try an example"
             value={sampleKey}
             onChange={(e) => onSelectSample(e.target.value)}
-            className="cursor-pointer rounded-lg border border-strong bg-elevated px-3 py-2 text-xs font-medium text-ink"
+            className="cursor-pointer rounded-lg border border-subtle bg-elevated px-2.5 py-1.5 text-xs font-medium text-ink"
           >
-            <optgroup label="Built-in Examples">
-              <option value="saas">Example: Software Terms</option>
-              <option value="gym">Example: Gym Membership</option>
-              <option value="medical">Example: Medical Consent</option>
-              <option value="lease">Example: Apartment Lease</option>
+            <optgroup label="Quick Examples">
+              <option value="saas">Software Terms</option>
+              <option value="gym">Gym Contract</option>
+              <option value="medical">Medical Form</option>
+              <option value="lease">Apartment Lease</option>
             </optgroup>
             {customSamples.length > 0 && (
-              <optgroup label="Your Samples (samples/ folder)">
+              <optgroup label="Saved Samples (samples/)">
                 {customSamples.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.hardcodedAnalysis ? '📌 ' : '🆕 '}
@@ -188,16 +188,16 @@ export default function DocumentStage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5" role="group" aria-label="Read Aloud Controls">
+          <div className="flex items-center gap-1" role="group" aria-label="Read Aloud Controls">
             <button
               type="button"
               onClick={onSpeechPlayPause}
               disabled={clauses.length === 0}
-              title="Play or pause reading the traps out loud"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+              title="Listen to a quick summary of the traps"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
                 speechState !== 'idle'
-                  ? 'border-trap-green bg-elevated text-trap-green'
-                  : 'border-strong bg-elevated text-ink hover:bg-hover'
+                  ? 'border-trap-green bg-trap-green-soft text-trap-green'
+                  : 'border-subtle bg-elevated text-ink hover:bg-hover'
               }`}
             >
               {playPauseLabel}
@@ -208,44 +208,46 @@ export default function DocumentStage({
                 type="button"
                 onClick={onSpeechStop}
                 title="Stop reading aloud"
-                className="inline-flex items-center gap-1 rounded-lg border border-strong bg-elevated px-2.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-hover hover:text-ink"
+                className="inline-flex items-center rounded-lg border border-subtle bg-elevated px-2 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-hover hover:text-ink"
               >
-                ⏹️ Stop
+                ⏹️
               </button>
             )}
           </div>
 
-          <label
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-subtle bg-panel px-2.5 py-1.5"
-            title="Keep scanning your camera automatically"
-          >
-            <input
-              type="checkbox"
-              className="peer sr-only"
-              checked={autoScan}
-              onChange={(e) => onToggleAutoScan(e.target.checked)}
-            />
-            <span className="relative h-4 w-7 rounded-full bg-strong transition peer-checked:bg-trap-red">
-              <span className="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-white transition-transform peer-checked:translate-x-3" />
-            </span>
-            <span className="text-xs font-semibold text-ink-secondary">Auto-Check</span>
-          </label>
+          {isWebcamActive && (
+            <label
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-subtle bg-elevated px-2.5 py-1.5"
+              title="Auto-scan camera every 4.5s"
+            >
+              <input
+                type="checkbox"
+                className="peer sr-only"
+                checked={autoScan}
+                onChange={(e) => onToggleAutoScan(e.target.checked)}
+              />
+              <span className="relative h-3.5 w-6 rounded-full bg-strong transition peer-checked:bg-trap-red">
+                <span className="absolute top-0.5 left-0.5 size-2.5 rounded-full bg-white transition-transform peer-checked:translate-x-2.5" />
+              </span>
+              <span className="text-[11px] font-semibold text-ink-secondary">Auto</span>
+            </label>
+          )}
 
           <button
             type="button"
             disabled={isScanning}
             onClick={onScanNow}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-trap-red px-3.5 py-2 text-xs font-semibold text-white shadow-[0_0_14px_var(--accent-red-soft)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-trap-red px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
           >
-            {isScanning ? 'Checking...' : '🔍 Check for Traps'}
+            {isScanning ? 'Scanning...' : '🔍 Check for Traps'}
           </button>
         </div>
       </div>
 
-      {/* AR Stage */}
+      {/* Document Viewport */}
       <div
         ref={stageRef}
-        className="relative grid min-h-[440px] flex-1 place-items-center overflow-hidden rounded-xl border border-subtle bg-stage"
+        className="relative grid min-h-[420px] flex-1 place-items-center overflow-hidden rounded-xl border border-subtle bg-stage shadow-[var(--card-shadow)]"
         onDragEnter={(e) => {
           e.preventDefault();
           setIsDragOver(true);
@@ -273,7 +275,7 @@ export default function DocumentStage({
           ref={imgRef}
           className="block h-full w-full object-contain"
           src={stillSrc || undefined}
-          alt="Your contract or document"
+          alt="Contract or document preview"
           hidden={isWebcamActive || !stillSrc}
           onLoad={drawOverlay}
         />
@@ -287,11 +289,6 @@ export default function DocumentStage({
           aria-label="Highlighted contract traps"
         />
 
-        <div className="pointer-events-none absolute top-3.5 left-3.5 h-5 w-5 border-t-2 border-l-2 border-white/35" aria-hidden="true" />
-        <div className="pointer-events-none absolute top-3.5 right-3.5 h-5 w-5 border-t-2 border-r-2 border-white/35" aria-hidden="true" />
-        <div className="pointer-events-none absolute bottom-10 left-3.5 h-5 w-5 border-b-2 border-l-2 border-white/35" aria-hidden="true" />
-        <div className="pointer-events-none absolute right-3.5 bottom-10 h-5 w-5 border-r-2 border-b-2 border-white/35" aria-hidden="true" />
-
         {isScanning && (
           <div
             className="scan-sweep pointer-events-none absolute right-0 left-0 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_20px_4px_rgba(239,68,68,0.45)]"
@@ -299,22 +296,8 @@ export default function DocumentStage({
           />
         )}
 
-        {isDragOver && (
-          <div
-            className="pointer-events-none absolute inset-0 grid place-items-center bg-slate-950/85 backdrop-blur-xs"
-            aria-hidden="true"
-          >
-            <div className="flex flex-col gap-1.5 rounded-xl border-2 border-dashed border-red-500 px-9 py-7 text-center text-white">
-              <span className="text-[11px] font-bold tracking-widest text-red-400">
-                DROP IT HERE
-              </span>
-              <strong>Let go to check this document for traps</strong>
-            </div>
-          </div>
-        )}
-
         {loaderStatus && loaderStatus !== 'idle' && (
-          <div className="absolute top-3.5 left-3.5 z-10 rounded-lg border border-strong bg-panel/95 px-3.5 py-2 text-ink shadow-lg backdrop-blur-xs">
+          <div className="absolute top-3.5 left-3.5 z-10 rounded-xl border border-strong bg-panel/95 px-3.5 py-2 text-ink shadow-lg backdrop-blur-xs">
             <LatticeLoader
               status={loaderStatus}
               label="Checking document"
@@ -336,23 +319,37 @@ export default function DocumentStage({
           </div>
         )}
 
+        {isDragOver && (
+          <div
+            className="pointer-events-none absolute inset-0 grid place-items-center bg-slate-950/85 backdrop-blur-xs"
+            aria-hidden="true"
+          >
+            <div className="flex flex-col gap-1.5 rounded-xl border-2 border-dashed border-red-500 px-9 py-7 text-center text-white">
+              <span className="text-[11px] font-bold tracking-widest text-red-400">
+                DROP TO SCAN
+              </span>
+              <strong>Let go to check this document</strong>
+            </div>
+          </div>
+        )}
+
         {toastMessage && (
           <div
-            className="absolute top-4 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-lg border border-trap-red bg-panel px-4 py-2 text-xs font-medium text-ink shadow-lg"
+            className="absolute top-4 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-lg border border-strong bg-panel/95 px-4 py-2 text-xs font-medium text-ink shadow-lg backdrop-blur-xs"
             role="alert"
           >
             {toastMessage}
           </div>
         )}
 
-        <div className="pointer-events-none absolute right-0 bottom-0 left-0 flex justify-between border-t border-slate-800 bg-slate-950/85 px-3.5 py-1.5 text-xs text-slate-300">
+        <div className="pointer-events-none absolute right-0 bottom-0 left-0 flex justify-between border-t border-white/10 bg-slate-950/80 px-4 py-2 text-xs text-slate-300 backdrop-blur-xs">
           <span>
             {sourceMode === 'webcam'
-              ? 'Camera is live — click "Check for Traps"'
-              : 'Tip: Click any colored box to read what it means'}
+              ? 'Aim at any page and click Check for Traps'
+              : 'Click any box on the page (or card on the right) to inspect'}
           </span>
-          <span>
-            {clauses.length} trap{clauses.length === 1 ? '' : 's'} found
+          <span className="font-semibold text-white">
+            {clauses.length} trap{clauses.length === 1 ? '' : 's'}
           </span>
         </div>
       </div>

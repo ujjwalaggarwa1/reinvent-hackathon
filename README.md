@@ -13,7 +13,8 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 - **Live Camera AR (`getUserMedia`)**: Hold any printed contract, receipt, or terms page up to your webcam (with optional **Auto-Check** every 4.5s).
 - **Multi-Source Input**: Supports **Drag-and-Drop / Image Upload**, **Paste Text** (rendered onto a crisp document sheet for spatial OCR), and **4 Built-in Example Contracts** (*Software Terms*, *Gym Membership*, *Medical Consent*, *Apartment Lease*).
 - **Spatial Bounding Boxes (`box_2d`)**: Draws glowing **red** (`Big Trap`) and **amber** (`Watch Out`) highlights directly over dangerous paragraphs, aligned to `[ymin, xmin, ymax, xmax]` normalized `0–1000` coordinates.
-- **Plain-English Translation & Risk Score**: Translates each trap into one blunt sentence, estimates financial exposure, shows a **"What to do"** tip, and displays a `0–100` **Risk Score**.
+- **3-Second Verdict Banner**: Displays an instant decision (*"Don't sign this yet"*, *"Read these catches first"*, or *"Looks mostly fair"*), a `0–100` Risk Score, and a 1-click **✉️ Say No** button.
+- **Plain-English Trap Cards**: Each card leads with a 1-sentence explanation, financial sting, **Quick fix**, and collapsible fine-print quote so busy users aren't overwhelmed.
 - **Read Aloud (Play / Pause / Stop)**: Reads detected traps out loud via the browser Web Speech API with **Play**, **Pause/Resume**, and **Stop** controls.
 - **Light & Dark Themes**: Instant `☀️ Light` / `🌙 Dark` toggle powered solely by `:root` and `.dark` CSS variables mapped into Tailwind CSS v4, with a synchronized `240ms` `.theme-transitioning` wave so all surfaces, borders, and text shift together.
 - **React Bits UI Components**: Uses `LatticeLoader` (progress + stopwatch), `SpotlightCard` (cursor-following radial spotlight on trap cards), and `ShinyText` (header subtitle sweep) in JavaScript + Tailwind CSS.
@@ -45,6 +46,7 @@ reinvent-hackathon/
 │   └── server.mjs                # Standalone Node HTTP server (.env loader + /api/gemini proxy on :8001)
 ├── frontend/
 │   ├── index.html                # React entry HTML
+│   ├── components.json           # shadcn/ui & @react-bits MCP registry config
 │   ├── package.json              # React 19, Vite 6, Tailwind CSS v4
 │   ├── vite.config.mjs           # Vite dev/preview server (:8000) proxying /api -> :8001
 │   └── src/

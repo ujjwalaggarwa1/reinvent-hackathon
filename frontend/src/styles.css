@@ -1,43 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #f8fafc;
+  --bg-page: #f6f7f9;
   --bg-panel: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-hover: #e2e8f0;
-  --bg-stage: #0f172a;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --bg-elevated: #f1f3f6;
+  --bg-hover: #e6e9ef;
+  --bg-stage: #0d1117;
+  --border-subtle: #e2e6ee;
+  --border-strong: #cbd2df;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
   --btn-primary-bg: #0f172a;
   --btn-primary-text: #ffffff;
   --accent-red: #dc2626;
-  --accent-red-soft: rgba(220, 38, 38, 0.12);
+  --accent-red-soft: rgba(220, 38, 38, 0.1);
   --accent-amber: #d97706;
-  --accent-amber-soft: rgba(217, 119, 6, 0.14);
+  --accent-amber-soft: rgba(217, 119, 6, 0.12);
   --accent-green: #059669;
+  --accent-green-soft: rgba(5, 150, 105, 0.12);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
 }
 
 .dark {
-  --bg-page: #08090c;
-  --bg-panel: #101217;
-  --bg-elevated: #161921;
-  --bg-hover: #1d212c;
+  --bg-page: #090a0f;
+  --bg-panel: #11131a;
+  --bg-elevated: #181b25;
+  --bg-hover: #212533;
   --bg-stage: #050608;
-  --border-subtle: #262b38;
-  --border-strong: #394154;
-  --text-primary: #f2f4f8;
-  --text-secondary: #a2acc0;
-  --text-muted: #6c768b;
-  --btn-primary-bg: #f2f4f8;
-  --btn-primary-text: #08090c;
-  --accent-red: #ff3b30;
-  --accent-red-soft: rgba(255, 59, 48, 0.14);
+  --border-subtle: #1f2433;
+  --border-strong: #2e354a;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --btn-primary-bg: #f8fafc;
+  --btn-primary-text: #090a0f;
+  --accent-red: #ff453a;
+  --accent-red-soft: rgba(255, 69, 58, 0.14);
   --accent-amber: #ffb020;
   --accent-amber-soft: rgba(255, 176, 32, 0.14);
   --accent-green: #18d28b;
+  --accent-green-soft: rgba(24, 210, 139, 0.14);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 @theme inline {
@@ -58,6 +62,7 @@
   --color-trap-amber: var(--accent-amber);
   --color-trap-amber-soft: var(--accent-amber-soft);
   --color-trap-green: var(--accent-green);
+  --color-trap-green-soft: var(--accent-green-soft);
 }
 
 @layer base {

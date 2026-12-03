@@ -19,6 +19,7 @@ function testStructureAndNoAws() {
     'backend/server.mjs',
     'backend/package.json',
     'frontend/package.json',
+    'frontend/components.json',
     'frontend/vite.config.mjs',
     'frontend/index.html',
     'frontend/src/main.jsx',
