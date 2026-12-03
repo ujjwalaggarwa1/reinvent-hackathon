@@ -1,46 +1,55 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
+import { cn } from '../lib/utils.js';
 
 export default function SpotlightCard({
   children,
   className = '',
-  spotlightColor = 'rgba(255, 255, 255, 0.14)',
-  ref: externalRef,
-  ...props
+  spotlightColor = 'rgba(255, 176, 32, 0.14)',
+  onClick,
+  onMouseEnter,
+  onMouseLeave
 }) {
-  const divRef = useRef(null);
-
-  const setRefs = (node) => {
-    divRef.current = node;
-    if (typeof externalRef === 'function') externalRef(node);
-    else if (externalRef) externalRef.current = node;
-  };
+  const cardRef = useRef(null);
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
+  const [opacity, setOpacity] = useState(0);
 
   const handleMouseMove = (e) => {
-    const el = divRef.current;
+    const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    el.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-    el.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-    el.style.setProperty('--spotlight-color', spotlightColor);
-    if (props.onMouseMove) props.onMouseMove(e);
+    setCoords({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    });
   };
 
   return (
-    <article
-      {...props}
-      ref={setRefs}
+    <div
+      ref={cardRef}
       onMouseMove={handleMouseMove}
-      className={`group relative overflow-hidden ${className}`}
+      onMouseEnter={(e) => {
+        setOpacity(1);
+        onMouseEnter?.(e);
+      }}
+      onMouseLeave={(e) => {
+        setOpacity(0);
+        onMouseLeave?.(e);
+      }}
+      onClick={onClick}
+      className={cn(
+        'relative overflow-hidden rounded-xl border transition-[border-color,background-color,box-shadow] duration-150',
+        className
+      )}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+        className="pointer-events-none absolute -inset-px transition-opacity duration-300"
         style={{
-          backgroundImage:
-            'radial-gradient(circle 220px at var(--mouse-x, 50%) var(--mouse-y, 50%), var(--spotlight-color, rgba(255,255,255,0.12)), transparent 80%)'
+          opacity,
+          background: `radial-gradient(360px circle at ${coords.x}px ${coords.y}px, ${spotlightColor}, transparent 75%)`
         }}
       />
       <div className="relative z-10">{children}</div>
-    </article>
+    </div>
   );
 }

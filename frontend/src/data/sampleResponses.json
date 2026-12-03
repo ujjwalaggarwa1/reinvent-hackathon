@@ -1,1 +1,72 @@
-{}
+{
+  "gemini.txt": {
+    "document_type": "Terms of Service",
+    "overall_bs_score": 53,
+    "overall_verdict": "MODERATE RISK // REVIEW TRAPS CAREFULLY",
+    "clauses": [
+      {
+        "severity": "critical",
+        "category": "Data Monetization",
+        "financial_risk": "Data Resale",
+        "box_2d": [
+          650,
+          102,
+          731,
+          878
+        ],
+        "original_snippet": "We're constantly developing new technologies and features to improve our services. For example, we use artificial intelligence and machine learning to provide you with simultaneous translations... software sometimes updates automatically on your device once a new version or feature is available.",
+        "street_translation": "We use your personal data and content to train our AI models without explicit opt-out.",
+        "counter_move": "Demand an explicit opt-out toggle for AI training on user data."
+      },
+      {
+        "severity": "warning",
+        "category": "Unilateral Modifications",
+        "financial_risk": "Service Modification",
+        "box_2d": [
+          743,
+          102,
+          799,
+          887
+        ],
+        "original_snippet": "If we make material changes that negatively impact your use of our services or if we stop offering a service, we'll provide you with reasonable advance notice, except in urgent situations...",
+        "street_translation": "We can change terms or strip features whenever we feel like it, and you just have to deal with it.",
+        "counter_move": "Require 60 days written notice and immediate cancellation rights without penalty for any negative changes."
+      }
+    ]
+  },
+  "google.txt": {
+    "document_type": "Terms of Service",
+    "overall_bs_score": 53,
+    "overall_verdict": "MODERATE RISK // REVIEW TRAPS CAREFULLY",
+    "clauses": [
+      {
+        "severity": "critical",
+        "category": "Data Monetization",
+        "financial_risk": "Data Resale",
+        "box_2d": [
+          650,
+          102,
+          731,
+          878
+        ],
+        "original_snippet": "We're constantly developing new technologies and features to improve our services. For example, we use artificial intelligence and machine learning to provide you with simultaneous translations... software sometimes updates automatically on your device once a new version or feature is available.",
+        "street_translation": "We use your personal data and content to train our AI models without explicit opt-out.",
+        "counter_move": "Demand an explicit opt-out toggle for AI training on user data."
+      },
+      {
+        "severity": "warning",
+        "category": "Unilateral Modifications",
+        "financial_risk": "Service Modification",
+        "box_2d": [
+          743,
+          102,
+          799,
+          887
+        ],
+        "original_snippet": "If we make material changes that negatively impact your use of our services or if we stop offering a service, we'll provide you with reasonable advance notice, except in urgent situations...",
+        "street_translation": "We can change terms or strip features whenever we feel like it, and you just have to deal with it.",
+        "counter_move": "Require 60 days written notice and immediate cancellation rights without penalty for any negative changes."
+      }
+    ]
+  }
+}

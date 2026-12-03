@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #f6f7f9;
+  color-scheme: light;
+  --bg-page: #f5f6f8;
   --bg-panel: #ffffff;
-  --bg-elevated: #f1f3f6;
-  --bg-hover: #e6e9ef;
+  --bg-elevated: #eff1f5;
+  --bg-hover: #e5e8ef;
   --bg-stage: #0d1117;
-  --border-subtle: #e2e6ee;
-  --border-strong: #cbd2df;
+  --border-subtle: #e1e5ed;
+  --border-strong: #c7cedb;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
@@ -23,18 +24,19 @@
 }
 
 .dark {
-  --bg-page: #090a0f;
+  color-scheme: dark;
+  --bg-page: #08090d;
   --bg-panel: #11131a;
   --bg-elevated: #181b25;
   --bg-hover: #212533;
   --bg-stage: #050608;
   --border-subtle: #1f2433;
-  --border-strong: #2e354a;
+  --border-strong: #31394f;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
   --btn-primary-bg: #f8fafc;
-  --btn-primary-text: #090a0f;
+  --btn-primary-text: #08090d;
   --accent-red: #ff453a;
   --accent-red-soft: rgba(255, 69, 58, 0.14);
   --accent-amber: #ffb020;
@@ -66,16 +68,51 @@
 }
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
   body {
     background-color: var(--bg-page);
     color: var(--text-primary);
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
   h1, h2, h3 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
+    text-wrap: balance;
   }
+
+  ::selection {
+    background-color: var(--accent-amber-soft);
+    color: var(--text-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
 }
 
 @keyframes sweepDown {
@@ -93,24 +130,18 @@
   animation: sweepDown 1.6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep {
+    animation: none;
+    top: 48%;
+  }
+}
+
 .theme-transitioning,
 .theme-transitioning *,
 .theme-transitioning *::before,
 .theme-transitioning *::after {
   transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
   transition-duration: 240ms !important;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
-  transition-delay: 0ms !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scan-sweep {
-    animation: none;
-  }
-  .theme-transitioning,
-  .theme-transitioning *,
-  .theme-transitioning *::before,
-  .theme-transitioning *::after {
-    transition-duration: 0ms !important;
-  }
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }

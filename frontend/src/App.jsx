@@ -3,7 +3,13 @@ import TopBar from './components/TopBar.jsx';
 import DocumentStage from './components/DocumentStage.jsx';
 import ResultsPanel from './components/ResultsPanel.jsx';
 import { FightBackModal, PasteTextModal } from './components/Modals.jsx';
+import { renderSample, renderTextAsDocument } from './utils/samples.js';
 import { drawBoxesOnContext } from './utils/canvasOverlay.js';
+import {
+  computeContentHash,
+  getCachedAnalysis,
+  saveCachedAnalysis
+} from './utils/docCache.js';
 import {
   buildFallbackEmail,
   draftFightBackEmail,
@@ -13,565 +19,498 @@ import {
   isBackendBusyOrKeyIssue,
   scanDocumentImage
 } from './utils/geminiClient.js';
-import hardcodedSampleMap from './data/sampleResponses.json';
-import {
-  computeContentHash,
-  getCachedAnalysis,
-  saveCachedAnalysis
-} from './utils/docCache.js';
-import { renderSample, renderTextAsDocument } from './utils/samples.js';
 
-const STORAGE_KEY = 'bs_detector_gemini_api_key';
-const THEME_KEY = 'bs_detector_theme';
-const AUTO_SCAN_INTERVAL_MS = 4500;
+const THEME_STORAGE_KEY = 'bs_detector_theme';
+const API_KEY_STORAGE_KEY = 'bs_detector_gemini_key';
+
+function encodeCanvasToJpegBase64(source, srcW, srcH) {
+  const maxDim = 1280;
+  const scale = Math.min(1, maxDim / Math.max(srcW || 1, srcH || 1));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(source, 0, 0, w, h);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+  return {
+    dataUrl,
+    base64: dataUrl.split(',')[1],
+    width: w,
+    height: h
+  };
+}
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to load document image'));
+    img.src = src;
+  });
+}
 
 export default function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'dark');
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEY) || '');
-  const [hasServerKey, setHasServerKey] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-
-  const [sourceMode, setSourceMode] = useState('sample');
-  const [sampleKey, setSampleKey] = useState('saas');
-  const [customSamples, setCustomSamples] = useState([]);
-  const [stillSrc, setStillSrc] = useState('');
-  const [currentDocHash, setCurrentDocHash] = useState('');
-  const [sampleAnalysis, setSampleAnalysis] = useState(null);
-  const [isWebcamActive, setIsWebcamActive] = useState(false);
-
-  const [docTitle, setDocTitle] = useState('CloudSync Enterprise SaaS Terms of Service');
-  const [verdict, setVerdict] = useState('PLAIN-ENGLISH SUMMARY');
-  const [bsScore, setBsScore] = useState(null);
-  const [clauses, setClauses] = useState([]);
-  const [activeClauseIndex, setActiveClauseIndex] = useState(-1);
-
-  const [isScanning, setIsScanning] = useState(false);
-  const [loaderStatus, setLoaderStatus] = useState('idle'); // 'idle' | 'working' | 'done' | 'error'
-  const [autoScan, setAutoScan] = useState(false);
-  const [speechState, setSpeechState] = useState('idle'); // 'idle' | 'playing' | 'paused'
-  const [toastMessage, setToastMessage] = useState('');
-
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [fightBack, setFightBack] = useState({
-    open: false,
-    isDrafting: false,
-    content: '',
-    hint: ''
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
+    } catch {
+      return 'dark';
+    }
   });
+  const [hasServerKey, setHasServerKey] = useState(false);
+  const [userApiKey, setUserApiKey] = useState(() => {
+    try {
+      return localStorage.getItem(API_KEY_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [keyDrawerOpen, setKeyDrawerOpen] = useState(false);
+  const [keyDrawerNotice, setKeyDrawerNotice] = useState('');
 
+  const [customSamples, setCustomSamples] = useState([]);
+  const [selectedSampleId, setSelectedSampleId] = useState('saas');
+  const [imageSrc, setImageSrc] = useState('');
+  const [imageDims, setImageDims] = useState({ width: 900, height: 1160 });
+  const [analysis, setAnalysis] = useState(null);
+  const [activeClauseIdx, setActiveClauseIdx] = useState(-1);
+  const [scanStatus, setScanStatus] = useState('idle');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const [cameraActive, setCameraActive] = useState(false);
+  const [autoCheck, setAutoCheck] = useState(false);
   const videoRef = useRef(null);
-  const imgRef = useRef(null);
   const streamRef = useRef(null);
-  const cardRefs = useRef([]);
-  const toastTimerRef = useRef(null);
-  const loaderTimerRef = useRef(null);
 
-  const hasActiveKey = Boolean(apiKey.trim() || hasServerKey);
+  const [pasteModalOpen, setPasteModalOpen] = useState(false);
+  const [fightBackOpen, setFightBackOpen] = useState(false);
+  const [emailText, setEmailText] = useState('');
+  const [emailStatus, setEmailStatus] = useState('idle');
 
-  const showToast = useCallback((msg, durationMs = 4200) => {
-    clearTimeout(toastTimerRef.current);
-    setToastMessage(msg);
-    toastTimerRef.current = setTimeout(() => setToastMessage(''), durationMs);
-  }, []);
+  const [speechState, setSpeechState] = useState('idle');
+
+  // Synchronize theme class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('theme-transitioning');
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+    const timer = window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [theme]);
 
   const stopSpeech = useCallback(() => {
-    if ('speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setSpeechState('idle');
   }, []);
 
-  const applyAnalysis = useCallback(
-    (analysis) => {
+  const loadBuiltInSample = useCallback(
+    (key) => {
       stopSpeech();
-      setDocTitle(analysis.document_type || 'Your Document');
-      setVerdict(analysis.overall_verdict || 'PLAIN-ENGLISH SUMMARY');
-      setBsScore(typeof analysis.overall_bs_score === 'number' ? analysis.overall_bs_score : null);
-      const nextClauses = Array.isArray(analysis.clauses) ? analysis.clauses : [];
-      setClauses(nextClauses);
-      setActiveClauseIndex(nextClauses.length > 0 ? 0 : -1);
+      const rendered = renderSample(key);
+      setImageSrc(rendered.dataUrl);
+      setImageDims({ width: rendered.width, height: rendered.height });
+      setAnalysis(rendered.analysis);
+      setActiveClauseIdx(rendered.analysis.clauses.length > 0 ? 0 : -1);
+      setScanStatus('idle');
+      setErrorMsg('');
     },
     [stopSpeech]
   );
 
-  const clearResults = useCallback(() => {
-    stopSpeech();
-    setVerdict('PLAIN-ENGLISH SUMMARY');
-    setBsScore(null);
-    setClauses([]);
-    setActiveClauseIndex(-1);
-  }, [stopSpeech]);
+  // Initial config, custom samples & default contract
+  useEffect(() => {
+    let mounted = true;
+    loadBuiltInSample('saas');
 
-  const stopWebcam = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setIsWebcamActive(false);
-    setAutoScan(false);
-  }, []);
+    Promise.all([fetchServerConfig(), fetchCustomSamples()]).then(([cfg, samples]) => {
+      if (!mounted) return;
+      setHasServerKey(Boolean(cfg?.hasServerKey));
+      setCustomSamples(samples);
+    });
 
-  const loadSample = useCallback(
-    async (key, overrideList = null) => {
-      stopWebcam();
-      setSourceMode('sample');
-      setSampleKey(key);
+    return () => {
+      mounted = false;
+    };
+  }, [loadBuiltInSample]);
 
-      if (key.startsWith('custom:')) {
-        const filename = key.slice('custom:'.length);
-        const list = overrideList || customSamples;
-        const found = list.find((s) => s.filename === filename);
-        if (!found) return;
+  const runVisionScan = useCallback(
+    async (base64Jpeg, cacheKeyInput, docTitleHint = 'Scanned Document', onFreshResult) => {
+      setErrorMsg('');
+      setScanStatus('loading');
 
-        if (found.type === 'text' || filename.toLowerCase().endsWith('.txt')) {
-          try {
-            const rawText = await (await fetch(found.url)).text();
-            const rendered = renderTextAsDocument(rawText);
-            setStillSrc(rendered.dataUrl);
-          } catch {
-            showToast('Failed to load sample text file.');
-            return;
-          }
-        } else {
-          setStillSrc(found.url);
+      try {
+        const hash = await computeContentHash(cacheKeyInput || base64Jpeg);
+        const cached = getCachedAnalysis(hash);
+        if (cached) {
+          setAnalysis(cached);
+          setActiveClauseIdx(cached.clauses?.length > 0 ? 0 : -1);
+          setScanStatus('done');
+          return;
         }
 
-        setCurrentDocHash(`custom-sample:${filename}`);
-        const baked =
-          hardcodedSampleMap[filename] ||
-          found.hardcodedAnalysis ||
-          getCachedAnalysis(`custom-sample:${filename}`);
-        if (baked) {
-          setSampleAnalysis(baked);
-          applyAnalysis(baked);
-          showToast('📌 Loaded hardcoded sample result (0 API calls)', 2800);
-        } else {
-          setSampleAnalysis(null);
-          clearResults();
-          setDocTitle(filename);
-          showToast(
-            'New sample loaded — click "Check for Traps" once to scan & hardcode it.',
-            4500
-          );
+        const fresh = await scanDocumentImage(userApiKey, base64Jpeg);
+        saveCachedAnalysis(hash, fresh, { docTitle: fresh.document_type || docTitleHint });
+        setAnalysis(fresh);
+        setActiveClauseIdx(fresh.clauses?.length > 0 ? 0 : -1);
+        setScanStatus('done');
+        if (onFreshResult) await onFreshResult(fresh);
+      } catch (err) {
+        setScanStatus('error');
+        setErrorMsg(err?.message || 'Unable to scan this document.');
+        if (isBackendBusyOrKeyIssue(err)) {
+          setKeyDrawerNotice(err.message);
+          setKeyDrawerOpen(true);
         }
+      }
+    },
+    [userApiKey]
+  );
+
+  const handleSelectSample = useCallback(
+    async (sampleId) => {
+      setSelectedSampleId(sampleId);
+      if (cameraActive) {
+        streamRef.current?.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        setCameraActive(false);
+        setAutoCheck(false);
+      }
+
+      if (!sampleId.startsWith('custom:')) {
+        loadBuiltInSample(sampleId);
         return;
       }
 
-      setCurrentDocHash(`sample:${key}`);
-      const sample = renderSample(key);
-      setStillSrc(sample.dataUrl);
-      setSampleAnalysis(sample.analysis);
-      applyAnalysis(sample.analysis);
+      const custom = customSamples.find((s) => s.id === sampleId);
+      if (!custom) return;
+      stopSpeech();
+      setErrorMsg('');
+
+      try {
+        let imgUrl = custom.url;
+        let width = 900;
+        let height = 1160;
+        let base64 = '';
+        let hashSeed = custom.filename;
+
+        if (custom.type === 'text') {
+          const textRes = await fetch(custom.url);
+          const rawText = await textRes.text();
+          const rendered = renderTextAsDocument(rawText);
+          imgUrl = rendered.dataUrl;
+          width = rendered.width;
+          height = rendered.height;
+          hashSeed = rawText;
+          const img = await loadImageElement(imgUrl);
+          base64 = encodeCanvasToJpegBase64(img, width, height).base64;
+        } else {
+          const img = await loadImageElement(custom.url);
+          const encoded = encodeCanvasToJpegBase64(img, img.naturalWidth, img.naturalHeight);
+          width = encoded.width;
+          height = encoded.height;
+          base64 = encoded.base64;
+          hashSeed = base64;
+        }
+
+        setImageSrc(imgUrl);
+        setImageDims({ width, height });
+
+        if (custom.hardcodedAnalysis) {
+          setAnalysis(custom.hardcodedAnalysis);
+          setActiveClauseIdx(custom.hardcodedAnalysis.clauses?.length > 0 ? 0 : -1);
+          setScanStatus('done');
+          return;
+        }
+
+        await runVisionScan(base64, hashSeed, custom.filename, async (fresh) => {
+          const saved = await hardcodeSampleResponse(custom.filename, fresh);
+          if (saved) {
+            setCustomSamples((prev) =>
+              prev.map((item) =>
+                item.id === custom.id ? { ...item, hardcodedAnalysis: fresh } : item
+              )
+            );
+          }
+        });
+      } catch (err) {
+        setScanStatus('error');
+        setErrorMsg(err?.message || 'Could not load custom sample.');
+      }
     },
-    [applyAnalysis, clearResults, customSamples, showToast, stopWebcam]
+    [cameraActive, customSamples, loadBuiltInSample, runVisionScan, stopSpeech]
   );
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem(THEME_KEY, theme);
-  }, [theme]);
-
-  useEffect(() => {
-    fetchServerConfig().then((cfg) => {
-      setHasServerKey(Boolean(cfg.hasServerKey));
-    });
-    fetchCustomSamples().then((list) => {
-      if (list.length > 0) setCustomSamples(list);
-    });
-    loadSample('saas');
-    return () => {
-      stopWebcam();
+  const handleUploadFile = useCallback(
+    async (file) => {
+      if (!file) return;
       stopSpeech();
-    };
-  }, []);
-
-  const handleApiKeyChange = (val) => {
-    setApiKey(val);
-    const trimmed = val.trim();
-    if (trimmed) {
-      localStorage.setItem(STORAGE_KEY, trimmed);
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  };
-
-  const captureCurrentFrameBase64 = () => {
-    const srcEl = isWebcamActive ? videoRef.current : imgRef.current;
-    const w = isWebcamActive ? srcEl?.videoWidth : srcEl?.naturalWidth;
-    const h = isWebcamActive ? srcEl?.videoHeight : srcEl?.naturalHeight;
-    if (!srcEl || !w || !h) return null;
-
-    const maxDim = 1280;
-    const scale = Math.min(1, maxDim / Math.max(w, h));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
-    canvas.getContext('2d').drawImage(srcEl, 0, 0, canvas.width, canvas.height);
-
-    return canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
-  };
-
-  const runScan = useCallback(async () => {
-    if (isScanning) return;
-
-    if (sourceMode === 'sample' && sampleAnalysis) {
-      applyAnalysis(sampleAnalysis);
-      return;
-    }
-
-    if (!hasActiveKey) {
-      showToast('Add GEMINI_API_KEY in .env or ⚙️ API Key to scan live documents.');
-      return;
-    }
-
-    const base64Jpeg = captureCurrentFrameBase64();
-    if (!base64Jpeg) {
-      showToast('No active camera frame or image ready to scan.');
-      return;
-    }
-
-    const hash = currentDocHash || (await computeContentHash(base64Jpeg));
-    setCurrentDocHash(hash);
-
-    const cached = getCachedAnalysis(hash);
-    if (cached) {
-      applyAnalysis(cached);
-      showToast('⚡ Loaded from browser cache (document unchanged — no API call)', 3200);
-      return;
-    }
-
-    clearTimeout(loaderTimerRef.current);
-    setIsScanning(true);
-    setLoaderStatus('working');
-    try {
-      const analysis = await scanDocumentImage(apiKey.trim(), base64Jpeg);
-      saveCachedAnalysis(hash, analysis, { docTitle });
-
-      if (sourceMode === 'sample' && sampleKey.startsWith('custom:')) {
-        const filename = sampleKey.slice('custom:'.length);
-        const saved = await hardcodeSampleResponse(filename, analysis);
-        setSampleAnalysis(analysis);
-        setCustomSamples((prev) =>
-          prev.map((s) => (s.filename === filename ? { ...s, hardcodedAnalysis: analysis } : s))
-        );
-        if (saved) {
-          showToast('📌 Sample scanned once & hardcoded to frontend!', 4000);
-        }
+      if (cameraActive) {
+        streamRef.current?.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        setCameraActive(false);
+        setAutoCheck(false);
       }
 
-      applyAnalysis(analysis);
-      setLoaderStatus('done');
-    } catch (err) {
-      if (isBackendBusyOrKeyIssue(err)) {
-        setShowSettings(true);
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const img = await loadImageElement(objectUrl);
+        const encoded = encodeCanvasToJpegBase64(img, img.naturalWidth, img.naturalHeight);
+        setImageSrc(encoded.dataUrl);
+        setImageDims({ width: encoded.width, height: encoded.height });
+        setAnalysis(null);
+        setActiveClauseIdx(-1);
+        await runVisionScan(encoded.base64, encoded.base64, file.name);
+      } catch (err) {
+        setScanStatus('error');
+        setErrorMsg(err?.message || 'Could not read the uploaded image.');
+      } finally {
+        URL.revokeObjectURL(objectUrl);
       }
-      setLoaderStatus('error');
-      showToast(`Scan error: ${err.message}`, 6000);
-    } finally {
-      setIsScanning(false);
-      loaderTimerRef.current = setTimeout(() => setLoaderStatus('idle'), 4000);
-    }
-  }, [apiKey, applyAnalysis, currentDocHash, docTitle, hasActiveKey, isScanning, sampleAnalysis, showToast, sourceMode, isWebcamActive]);
+    },
+    [cameraActive, runVisionScan, stopSpeech]
+  );
 
-  useEffect(() => {
-    if (!autoScan) return undefined;
-    const id = setInterval(() => {
-      if (!isScanning && isWebcamActive) {
-        runScan();
-      }
-    }, AUTO_SCAN_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, [autoScan, isScanning, isWebcamActive, runScan]);
+  const handlePasteTextSubmit = useCallback(
+    async (rawText) => {
+      stopSpeech();
+      const rendered = renderTextAsDocument(rawText);
+      setImageSrc(rendered.dataUrl);
+      setImageDims({ width: rendered.width, height: rendered.height });
+      setAnalysis(null);
+      setActiveClauseIdx(-1);
 
-  const handleToggleCamera = async () => {
-    if (isWebcamActive) {
-      stopWebcam();
-      loadSample(sampleKey);
-      return;
-    }
+      const img = await loadImageElement(rendered.dataUrl);
+      const encoded = encodeCanvasToJpegBase64(img, rendered.width, rendered.height);
+      await runVisionScan(encoded.base64, rawText, 'Pasted Contract');
+    },
+    [runVisionScan, stopSpeech]
+  );
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-      showToast('Camera API unavailable. Use localhost or upload a photo.');
+  const handleRescan = useCallback(async () => {
+    if (!imageSrc) return;
+    const img = await loadImageElement(imageSrc);
+    const encoded = encodeCanvasToJpegBase64(img, img.naturalWidth, img.naturalHeight);
+    await runVisionScan(encoded.base64, `${encoded.base64}:${Date.now()}`, 'Rescanned Document');
+  }, [imageSrc, runVisionScan]);
+
+  const handleToggleCamera = useCallback(async () => {
+    if (cameraActive) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      setCameraActive(false);
+      setAutoCheck(false);
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false
       });
       streamRef.current = stream;
-      setSourceMode('webcam');
-      setCurrentDocHash('');
-      setStillSrc('');
-      setIsWebcamActive(true);
-      clearResults();
-      setDocTitle('Point your camera at a contract');
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      if (!hasActiveKey) {
-        showToast('Camera is on! Add your Gemini API key in ⚙️ API Key (or .env) to scan.', 5000);
-      }
-    } catch (err) {
-      showToast(`Camera error: ${err.message || 'Permission denied'}`);
+      setCameraActive(true);
+      setErrorMsg('');
+    } catch {
+      setErrorMsg('Camera access was denied or no webcam was found.');
     }
-  };
+  }, [cameraActive]);
 
-  const handleUploadFile = (file) => {
-    stopWebcam();
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result;
-      const hash = await computeContentHash(dataUrl);
-      setSourceMode('image');
-      setSampleAnalysis(null);
-      setCurrentDocHash(hash);
-      setStillSrc(dataUrl);
+  useEffect(() => {
+    if (cameraActive && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraActive]);
 
-      const cached = getCachedAnalysis(hash);
-      if (cached) {
-        applyAnalysis(cached);
-        showToast('⚡ Recovered previous scan from browser cache (no API call)', 3500);
-        return;
+  const handleCaptureFrame = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const encoded = encodeCanvasToJpegBase64(video, video.videoWidth, video.videoHeight);
+    await runVisionScan(encoded.base64, encoded.base64, 'Live Camera Capture');
+  }, [runVisionScan]);
+
+  useEffect(() => {
+    if (!cameraActive || !autoCheck) return undefined;
+    const timer = window.setInterval(() => {
+      if (scanStatus !== 'loading') {
+        handleCaptureFrame();
       }
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [autoCheck, cameraActive, handleCaptureFrame, scanStatus]);
 
-      clearResults();
-      setDocTitle(file.name);
-      if (!hasActiveKey) {
-        showToast('Photo loaded. Add GEMINI_API_KEY in .env or ⚙️ API Key to scan.', 4500);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handlePasteSubmit = async (rawText) => {
-    setPasteOpen(false);
-    stopWebcam();
-    const hash = await computeContentHash(`text:${rawText}`);
-    const rendered = renderTextAsDocument(rawText);
-    setSourceMode('image');
-    setSampleAnalysis(null);
-    setCurrentDocHash(hash);
-    setStillSrc(rendered.dataUrl);
-
-    const cached = getCachedAnalysis(hash);
-    if (cached) {
-      applyAnalysis(cached);
-      showToast('⚡ Recovered previous scan from browser cache (no API call)', 3500);
-      return;
-    }
-
-    clearResults();
-    setDocTitle('Pasted Contract Text');
-    if (!hasActiveKey) {
-      showToast('Text ready. Add GEMINI_API_KEY in .env or ⚙️ API Key to scan.', 4500);
-    }
-  };
-
-  const handleToggleAutoScan = (checked) => {
-    if (checked) {
-      if (!isWebcamActive) {
-        showToast('Turn on Camera first to use Auto-Check.', 3500);
-        return;
-      }
-      if (!hasActiveKey) {
-        showToast('Add GEMINI_API_KEY in .env or ⚙️ API Key to enable Auto-Check.', 3500);
-        return;
-      }
-      setAutoScan(true);
-      runScan();
-    } else {
-      setAutoScan(false);
-    }
-  };
-
-  const handleSpeechPlayPause = () => {
-    if (!('speechSynthesis' in window)) {
-      showToast('Read Aloud is not supported in this browser.');
-      return;
-    }
-
-    if (speechState === 'playing') {
-      window.speechSynthesis.pause();
-      setSpeechState('paused');
-      return;
-    }
+  const handlePlaySpeech = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
 
     if (speechState === 'paused') {
-      window.speechSynthesis.resume();
+      synth.resume();
       setSpeechState('playing');
       return;
     }
 
-    if (clauses.length === 0) return;
+    const clauses = analysis?.clauses || [];
+    if (!clauses.length) return;
 
-    window.speechSynthesis.cancel();
-    const text = clauses
-      .map((c, i) => `Trap ${i + 1}, ${c.category}: ${c.street_translation}`)
+    synth.cancel();
+    const script = clauses
+      .map((c, i) => `Trap ${i + 1}, ${c.category}. ${c.street_translation}. Quick fix: ${c.counter_move}`)
       .join(' ');
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.02;
-    utter.onend = () => setSpeechState('idle');
-    utter.onerror = () => setSpeechState('idle');
+    const utterance = new SpeechSynthesisUtterance(script);
+    utterance.rate = 1.02;
+    utterance.onend = () => setSpeechState('idle');
+    utterance.onerror = () => setSpeechState('idle');
     setSpeechState('playing');
-    window.speechSynthesis.speak(utter);
-  };
+    synth.speak(utterance);
+  }, [analysis, speechState]);
 
-  const handleSelectClause = (idx, scrollIntoView) => {
-    setActiveClauseIndex(idx);
-    if (scrollIntoView && cardRefs.current[idx]) {
-      cardRefs.current[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  };
+  const handlePauseSpeech = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.pause();
+    setSpeechState('paused');
+  }, []);
 
-  const handleExportPng = () => {
-    const srcEl = isWebcamActive ? videoRef.current : imgRef.current;
-    const srcW = isWebcamActive ? srcEl?.videoWidth : srcEl?.naturalWidth;
-    const srcH = isWebcamActive ? srcEl?.videoHeight : srcEl?.naturalHeight;
-    if (!srcEl || !srcW || !srcH) {
-      showToast('Nothing to save yet.');
+  const handleOpenFightBack = useCallback(async () => {
+    const clauses = analysis?.clauses || [];
+    if (!clauses.length) return;
+    const docName = analysis?.document_type || 'Contract';
+
+    setFightBackOpen(true);
+    setEmailText(buildFallbackEmail(docName, clauses));
+
+    if (!hasServerKey && !userApiKey) {
+      setEmailStatus('done');
       return;
     }
 
-    const outCanvas = document.createElement('canvas');
-    outCanvas.width = srcW;
-    outCanvas.height = srcH;
-    const ctx = outCanvas.getContext('2d');
-    ctx.drawImage(srcEl, 0, 0, srcW, srcH);
-    drawBoxesOnContext(ctx, clauses, { x: 0, y: 0, width: srcW, height: srcH }, -1, 1.4);
+    setEmailStatus('loading');
+    try {
+      const draft = await draftFightBackEmail(userApiKey, docName, clauses);
+      setEmailText(draft);
+      setEmailStatus('done');
+    } catch {
+      setEmailStatus('error');
+    }
+  }, [analysis, hasServerKey, userApiKey]);
+
+  const handleSaveAnnotatedImage = useCallback(async () => {
+    if (!imageSrc) return;
+    const img = await loadImageElement(imageSrc);
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || 900;
+    canvas.height = img.naturalHeight || 1160;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const rect = { x: 0, y: 0, width: canvas.width, height: canvas.height };
+    drawBoxesOnContext(ctx, analysis?.clauses || [], rect, activeClauseIdx, canvas.width / 900);
 
     const link = document.createElement('a');
     link.download = 'bs-detector-annotated.png';
-    link.href = outCanvas.toDataURL('image/png');
+    link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Saved bs-detector-annotated.png', 2600);
-  };
+  }, [activeClauseIdx, analysis, imageSrc]);
 
-  const handleFightBack = async (singleClause) => {
-    const targetClauses = singleClause ? [singleClause] : clauses;
-    if (targetClauses.length === 0) {
-      showToast('Check a document first to write an opt-out email.');
-      return;
-    }
-
-    if (!hasActiveKey) {
-      setFightBack({
-        open: true,
-        isDrafting: false,
-        content: buildFallbackEmail(docTitle, targetClauses),
-        hint: 'Example template — copy and customize before sending'
-      });
-      return;
-    }
-
-    setFightBack({
-      open: true,
-      isDrafting: true,
-      content: '',
-      hint: 'Drafting with Gemini 2.5 Flash...'
-    });
-
+  const handleSaveApiKey = (key) => {
+    setUserApiKey(key);
+    setKeyDrawerNotice('');
     try {
-      const email = await draftFightBackEmail(apiKey.trim(), docTitle, targetClauses);
-      setFightBack({
-        open: true,
-        isDrafting: false,
-        content: email,
-        hint: 'Written by Gemini 2.5 Flash — review before sending'
-      });
-    } catch (err) {
-      if (isBackendBusyOrKeyIssue(err)) {
-        setShowSettings(true);
+      if (key) {
+        localStorage.setItem(API_KEY_STORAGE_KEY, key);
+      } else {
+        localStorage.removeItem(API_KEY_STORAGE_KEY);
       }
-      setFightBack({
-        open: true,
-        isDrafting: false,
-        content: buildFallbackEmail(docTitle, targetClauses),
-        hint: `Using fallback template (${err.message})`
-      });
+    } catch {
+      // Ignore storage errors
     }
-  };
-
-  const handleToggleTheme = () => {
-    const root = document.documentElement;
-    root.classList.add('theme-transitioning');
-    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
-    setTimeout(() => {
-      root.classList.remove('theme-transitioning');
-    }, 260);
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-page text-ink">
+    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--btn-primary-bg)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--btn-primary-ink)]"
+      >
+        Skip to scanner
+      </a>
+
       <TopBar
-        apiKey={apiKey}
-        onApiKeyChange={handleApiKeyChange}
-        hasServerKey={hasServerKey}
-        isScanning={isScanning}
         theme={theme}
-        onToggleTheme={handleToggleTheme}
-        showSettings={showSettings}
-        onToggleSettings={() => setShowSettings((prev) => !prev)}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        hasServerKey={hasServerKey}
+        userApiKey={userApiKey}
+        onSaveApiKey={handleSaveApiKey}
+        keyDrawerOpen={keyDrawerOpen}
+        onToggleKeyDrawer={() => setKeyDrawerOpen((o) => !o)}
+        keyDrawerNotice={keyDrawerNotice}
       />
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 lg:h-[calc(100vh-69px)] lg:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.9fr)] lg:overflow-hidden">
+      <main
+        id="main-content"
+        className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.9fr)]"
+      >
         <DocumentStage
-          sourceMode={sourceMode}
-          sampleKey={sampleKey}
-          customSamples={customSamples}
-          stillSrc={stillSrc}
-          isWebcamActive={isWebcamActive}
-          videoRef={videoRef}
-          imgRef={imgRef}
-          clauses={clauses}
-          activeClauseIndex={activeClauseIndex}
-          onSelectClause={handleSelectClause}
-          isScanning={isScanning}
-          loaderStatus={loaderStatus}
-          autoScan={autoScan}
-          onToggleAutoScan={handleToggleAutoScan}
+          imageSrc={imageSrc}
+          imageDims={imageDims}
+          cameraActive={cameraActive}
+          autoCheck={autoCheck}
           onToggleCamera={handleToggleCamera}
+          onToggleAutoCheck={setAutoCheck}
+          onCaptureFrame={handleCaptureFrame}
           onUploadFile={handleUploadFile}
-          onOpenPaste={() => setPasteOpen(true)}
-          onSelectSample={loadSample}
-          onScanNow={runScan}
+          onOpenPasteModal={() => setPasteModalOpen(true)}
+          selectedSampleId={selectedSampleId}
+          onSelectSample={handleSelectSample}
+          customSamples={customSamples}
+          onRescan={handleRescan}
+          scanStatus={scanStatus}
+          clauses={analysis?.clauses || []}
+          activeClauseIdx={activeClauseIdx}
+          onSelectClause={setActiveClauseIdx}
           speechState={speechState}
-          onSpeechPlayPause={handleSpeechPlayPause}
-          onSpeechStop={stopSpeech}
-          toastMessage={toastMessage}
+          onPlaySpeech={handlePlaySpeech}
+          onPauseSpeech={handlePauseSpeech}
+          onStopSpeech={stopSpeech}
+          videoRef={videoRef}
         />
 
         <ResultsPanel
-          docTitle={docTitle}
-          verdict={verdict}
-          bsScore={bsScore}
-          clauses={clauses}
-          activeClauseIndex={activeClauseIndex}
-          cardRefs={cardRefs}
-          onSelectClause={handleSelectClause}
-          onExportPng={handleExportPng}
-          onFightBack={handleFightBack}
-          onClear={clearResults}
+          analysis={analysis}
+          errorMsg={errorMsg}
+          activeClauseIdx={activeClauseIdx}
+          onSelectClause={setActiveClauseIdx}
+          onOpenFightBack={handleOpenFightBack}
+          onSaveAnnotatedImage={handleSaveAnnotatedImage}
         />
       </main>
 
       <PasteTextModal
-        isOpen={pasteOpen}
-        onClose={() => setPasteOpen(false)}
-        onSubmit={handlePasteSubmit}
+        open={pasteModalOpen}
+        onClose={() => setPasteModalOpen(false)}
+        onSubmitText={handlePasteTextSubmit}
       />
 
       <FightBackModal
-        isOpen={fightBack.open}
-        isDrafting={fightBack.isDrafting}
-        content={fightBack.content}
-        hint={fightBack.hint}
-        onClose={() => setFightBack((prev) => ({ ...prev, open: false }))}
+        open={fightBackOpen}
+        onClose={() => setFightBackOpen(false)}
+        emailText={emailText}
+        onChangeEmail={setEmailText}
+        emailStatus={emailStatus}
       />
     </div>
   );

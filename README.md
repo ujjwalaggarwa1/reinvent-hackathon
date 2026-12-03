@@ -53,7 +53,11 @@ reinvent-hackathon/
 │       ├── main.jsx              # React root mount
 │       ├── App.jsx               # Main state, camera, Read Aloud, theme & scan orchestration
 │       ├── styles.css            # Tailwind v4 + :root (Light) & .dark (Dark) CSS variables
+│       ├── lib/
+│       │   └── utils.js          # Classname merge helper (cn)
 │       ├── components/
+│       │   ├── ui/               # Accessible shadcn-style primitives (Button, Badge, Alert, Dialog)
+│       │   ├── Icons.jsx         # Uniform-stroke SVG icon system
 │       │   ├── TopBar.jsx        # Header, status pill, Light/Dark toggle, collapsible API Key drawer
 │       │   ├── DocumentStage.jsx # Camera/Upload/Paste/Examples toolbar, Read Aloud controls, AR canvas
 │       │   ├── ResultsPanel.jsx  # Risk Score, Big Traps / Watch Outs counts, interactive trap cards
