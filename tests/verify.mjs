@@ -10,6 +10,7 @@ import {
   getLastCachedResponse,
   saveCachedAnalysis
 } from '../frontend/src/utils/docCache.js';
+import { normalizeAnalysisDeterministically } from '../frontend/src/utils/geminiClient.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -191,9 +192,41 @@ async function testCustomSamplesHardcoding() {
   }
 }
 
+function testDeterministicScoring() {
+  const unordered = {
+    document_type: 'Test ToS',
+    overall_bs_score: 41,
+    overall_verdict: 'RANDOM',
+    clauses: [
+      { severity: 'warning', box_2d: [500, 100, 600, 900], category: 'FEES' },
+      { severity: 'critical', box_2d: [200, 100, 300, 900], category: 'DATA' },
+      { severity: 'critical', box_2d: [350, 100, 450, 900], category: 'RENEWAL' }
+    ]
+  };
+  const reordered = {
+    ...unordered,
+    overall_bs_score: 99,
+    clauses: [unordered.clauses[2], unordered.clauses[0], unordered.clauses[1]]
+  };
+
+  const a = normalizeAnalysisDeterministically(unordered);
+  const b = normalizeAnalysisDeterministically(reordered);
+
+  assert.equal(a.overall_bs_score, b.overall_bs_score);
+  assert.equal(a.overall_bs_score, 77); // 18 + 2*24 + 1*11
+  assert.equal(a.overall_verdict, 'HIGH RISK // DO NOT SIGN WITHOUT REDLINE');
+  assert.deepEqual(
+    a.clauses.map((c) => c.category),
+    ['DATA', 'RENEWAL', 'FEES']
+  );
+  assert.deepEqual(a.clauses, b.clauses);
+  console.log('[PASS] Deterministic scoring & clause ordering verified');
+}
+
 testStructureAndNoAws();
 testSampleContracts();
 testLoadEnv();
+testDeterministicScoring();
 await testDocCache();
 await testBackendEndpoints();
 await testCustomSamplesHardcoding();

@@ -93,12 +93,46 @@ async function callGeminiWithFallback(apiKey, body) {
   return res.json();
 }
 
+export function normalizeAnalysisDeterministically(raw) {
+  const rawClauses = Array.isArray(raw?.clauses) ? raw.clauses : [];
+  const clauses = [...rawClauses].sort((a, b) => {
+    const ay = a?.box_2d?.[0] ?? 0;
+    const by = b?.box_2d?.[0] ?? 0;
+    if (ay !== by) return ay - by;
+    return (a?.box_2d?.[1] ?? 0) - (b?.box_2d?.[1] ?? 0);
+  });
+
+  const criticalCount = clauses.filter((c) => c.severity === 'critical').length;
+  const warningCount = clauses.filter((c) => c.severity !== 'critical').length;
+
+  const overall_bs_score =
+    clauses.length === 0 ? 0 : Math.min(98, 18 + criticalCount * 24 + warningCount * 11);
+
+  let overall_verdict = 'LOOKS CLEAN // NO MAJOR TRAPS FOUND';
+  if (overall_bs_score >= 75) {
+    overall_verdict = 'HIGH RISK // DO NOT SIGN WITHOUT REDLINE';
+  } else if (overall_bs_score >= 40) {
+    overall_verdict = 'MODERATE RISK // REVIEW TRAPS CAREFULLY';
+  } else if (overall_bs_score > 0) {
+    overall_verdict = 'LOW RISK // MINOR WATCH-OUTS';
+  }
+
+  return {
+    document_type: raw?.document_type || 'Scanned Document',
+    overall_bs_score,
+    overall_verdict,
+    clauses
+  };
+}
+
 export async function scanDocumentImage(apiKey, base64Jpeg) {
   const systemPrompt = [
     'You are "The Predatory Clause Translator", a consumer-rights legal BS-detector.',
-    'Inspect the document image and locate predatory, sneaky, or anti-consumer clauses',
-    '(auto-renewals, data selling/monetization, forced arbitration, liability waivers, hidden fees, cancellation traps).',
-    'Return normalized bounding boxes box_2d as [ymin, xmin, ymax, xmax] integers on a 0-1000 scale.',
+    'Inspect the document image and locate predatory, sneaky, or anti-consumer clauses.',
+    'Apply this STRICT deterministic severity rubric:',
+    '- "critical": auto-renewal lockouts, selling/monetizing/AI-training on user data, forced arbitration/class-action waivers, bodily injury/negligence waivers, deposit theft, unannounced entry.',
+    '- "warning": unilateral price/fee hikes, automated card retry billing, minor notice or jurisdiction restrictions.',
+    'Return normalized bounding boxes box_2d as [ymin, xmin, ymax, xmax] integers on a 0-1000 scale, ordered top-to-bottom.',
     'For each clause, provide:',
     '- street_translation: one blunt, plain-English sentence explaining what it actually does to the user.',
     '- financial_risk: short tag like "$175 Fee", "Unlimited Liability", or "Data Resale".',
@@ -120,7 +154,8 @@ export async function scanDocumentImage(apiKey, base64Jpeg) {
       }
     ],
     generationConfig: {
-      temperature: 0.2,
+      temperature: 0,
+      seed: 42,
       responseMimeType: 'application/json',
       responseSchema: {
         type: 'OBJECT',
@@ -167,7 +202,7 @@ export async function scanDocumentImage(apiKey, base64Jpeg) {
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!rawText) throw new Error('Empty response from Gemini');
 
-  return JSON.parse(rawText);
+  return normalizeAnalysisDeterministically(JSON.parse(rawText));
 }
 
 export function buildFallbackEmail(docName, clauses) {

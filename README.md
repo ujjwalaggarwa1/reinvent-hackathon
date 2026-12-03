@@ -18,7 +18,7 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 - **Light & Dark Themes**: Instant `☀️ Light` / `🌙 Dark` toggle powered solely by `:root` and `.dark` CSS variables mapped into Tailwind CSS v4, with a synchronized `240ms` `.theme-transitioning` wave so all surfaces, borders, and text shift together.
 - **React Bits UI Components**: Uses `LatticeLoader` (progress + stopwatch), `SpotlightCard` (cursor-following radial spotlight on trap cards), and `ShinyText` (header subtitle sweep) in JavaScript + Tailwind CSS.
 - **Sticky Scrollable Trap Feed**: Desktop split view keeps the trap panel sticky and internally scrollable so neither column leaves dead space.
-- **SHA-256 Browser Cache**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`.
+- **SHA-256 Browser Cache & Deterministic Scoring**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`. Fresh Gemini calls use `temperature: 0`, `seed: 42`, a strict severity rubric, and `normalizeAnalysisDeterministically()` so identical clauses always produce the exact same Risk Score, verdict, and top-to-bottom order.
 - **Automatic Own-Key Fallback**: If the backend or Gemini model is busy (`429`/`502`/`503`) or unreachable, the `⚙️ API Key` drawer opens automatically and user-provided keys bypass the proxy to call Gemini directly.
 - **LatticeLoader (`React Bits`)**: Displays a live animated 3x3 lattice progress indicator with stopwatch (`Checking document` / `Writing email` -> `Checked in X.Xs` / `Failed after X.Xs`) whenever waiting on Gemini or slow networks.
 - **Custom `samples/` One-Time Hardcoding**: Drop any contract image into `samples/` to show it in the dropdown; the very first scan calls Gemini once and permanently hardcodes the response into `frontend/src/data/sampleResponses.json` so it never calls the backend again.
@@ -124,7 +124,8 @@ Forwarded to `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5
     }
   ],
   "generationConfig": {
-    "temperature": 0.2,
+    "temperature": 0,
+    "seed": 42,
     "responseMimeType": "application/json",
     "responseSchema": {
       "type": "OBJECT",
