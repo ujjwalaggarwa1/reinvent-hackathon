@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f8fafc;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-hover: #e2e8f0;
+  --bg-stage: #0f172a;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --btn-primary-bg: #0f172a;
+  --btn-primary-text: #ffffff;
+  --accent-red: #dc2626;
+  --accent-red-soft: rgba(220, 38, 38, 0.12);
+  --accent-amber: #d97706;
+  --accent-amber-soft: rgba(217, 119, 6, 0.14);
+  --accent-green: #059669;
+}
+
+.dark {
+  --bg-page: #08090c;
+  --bg-panel: #101217;
+  --bg-elevated: #161921;
+  --bg-hover: #1d212c;
+  --bg-stage: #050608;
+  --border-subtle: #262b38;
+  --border-strong: #394154;
+  --text-primary: #f2f4f8;
+  --text-secondary: #a2acc0;
+  --text-muted: #6c768b;
+  --btn-primary-bg: #f2f4f8;
+  --btn-primary-text: #08090c;
+  --accent-red: #ff3b30;
+  --accent-red-soft: rgba(255, 59, 48, 0.14);
+  --accent-amber: #ffb020;
+  --accent-amber-soft: rgba(255, 176, 32, 0.14);
+  --accent-green: #18d28b;
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-panel: var(--bg-panel);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+  --color-stage: var(--bg-stage);
+  --color-subtle: var(--border-subtle);
+  --color-strong: var(--border-strong);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-btn-primary: var(--btn-primary-bg);
+  --color-btn-primary-ink: var(--btn-primary-text);
+  --color-trap-red: var(--accent-red);
+  --color-trap-red-soft: var(--accent-red-soft);
+  --color-trap-amber: var(--accent-amber);
+  --color-trap-amber-soft: var(--accent-amber-soft);
+  --color-trap-green: var(--accent-green);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+}
+
+@keyframes sweepDown {
+  0% { top: 0%; }
+  50% { top: 96%; }
+  100% { top: 0%; }
+}
+
+.scan-sweep {
+  animation: sweepDown 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep {
+    animation: none;
+  }
+}
