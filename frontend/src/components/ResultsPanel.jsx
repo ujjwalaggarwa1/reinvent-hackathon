@@ -1,4 +1,5 @@
 import React from 'react';
+import SpotlightCard from './SpotlightCard.jsx';
 
 export default function ResultsPanel({
   docTitle,
@@ -92,13 +93,16 @@ export default function ResultsPanel({
             const badgeLabel = isCritical ? '🚨 BIG TRAP' : '⚠️ WATCH OUT';
 
             return (
-              <article
+              <SpotlightCard
                 key={`${clause.category}-${idx}`}
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
                 tabIndex={0}
                 role="listitem"
+                spotlightColor={
+                  isCritical ? 'rgba(255, 59, 48, 0.14)' : 'rgba(255, 176, 32, 0.14)'
+                }
                 onClick={() => onSelectClause(idx, false)}
                 onMouseEnter={() => onSelectClause(idx, false)}
                 onKeyDown={(e) => {
@@ -107,7 +111,7 @@ export default function ResultsPanel({
                     onSelectClause(idx, false);
                   }
                 }}
-                className={`cursor-pointer rounded-lg border border-l-4 bg-page p-4 transition hover:translate-x-0.5 hover:bg-elevated ${
+                className={`cursor-pointer rounded-lg border border-l-4 bg-page p-4 hover:translate-x-0.5 hover:bg-elevated ${
                   isCritical ? 'border-l-trap-red' : 'border-l-trap-amber'
                 } ${
                   isActive
@@ -159,7 +163,7 @@ export default function ResultsPanel({
                     ✉️ Write Email for This
                   </button>
                 </div>
-              </article>
+              </SpotlightCard>
             );
           })
         )}

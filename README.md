@@ -15,7 +15,8 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 - **Spatial Bounding Boxes (`box_2d`)**: Draws glowing **red** (`Big Trap`) and **amber** (`Watch Out`) highlights directly over dangerous paragraphs, aligned to `[ymin, xmin, ymax, xmax]` normalized `0–1000` coordinates.
 - **Plain-English Translation & Risk Score**: Translates each trap into one blunt sentence, estimates financial exposure, shows a **"What to do"** tip, and displays a `0–100` **Risk Score**.
 - **Read Aloud (Play / Pause / Stop)**: Reads detected traps out loud via the browser Web Speech API with **Play**, **Pause/Resume**, and **Stop** controls.
-- **Light & Dark Themes**: Instant `☀️ Light` / `🌙 Dark` toggle powered solely by `:root` and `.dark` CSS variables mapped into Tailwind CSS v4.
+- **Light & Dark Themes**: Instant `☀️ Light` / `🌙 Dark` toggle powered solely by `:root` and `.dark` CSS variables mapped into Tailwind CSS v4, with a synchronized `240ms` `.theme-transitioning` wave so all surfaces, borders, and text shift together.
+- **React Bits UI Components**: Uses `LatticeLoader` (progress + stopwatch), `SpotlightCard` (cursor-following radial spotlight on trap cards), and `ShinyText` (header subtitle sweep) in JavaScript + Tailwind CSS.
 - **Sticky Scrollable Trap Feed**: Desktop split view keeps the trap panel sticky and internally scrollable so neither column leaves dead space.
 - **SHA-256 Browser Cache**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`.
 - **Automatic Own-Key Fallback**: If the backend or Gemini model is busy (`429`/`502`/`503`) or unreachable, the `⚙️ API Key` drawer opens automatically and user-provided keys bypass the proxy to call Gemini directly.
@@ -55,7 +56,9 @@ reinvent-hackathon/
 │       │   ├── DocumentStage.jsx # Camera/Upload/Paste/Examples toolbar, Read Aloud controls, AR canvas
 │       │   ├── ResultsPanel.jsx  # Risk Score, Big Traps / Watch Outs counts, interactive trap cards
 │       │   ├── Modals.jsx        # PasteTextModal & FightBackModal (with LatticeLoader)
-│       │   └── LatticeLoader.jsx # Animated React Bits lattice status & stopwatch loader
+│       │   ├── LatticeLoader.jsx # Animated React Bits lattice status & stopwatch loader
+│       │   ├── SpotlightCard.jsx # React Bits cursor-tracking spotlight trap cards
+│       │   └── ShinyText.jsx     # React Bits metallic text sweep component
 │       ├── data/
 │       │   └── sampleResponses.json # Permanently hardcoded responses for custom samples/ images
 │       └── utils/

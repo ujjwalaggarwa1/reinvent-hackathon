@@ -28,6 +28,8 @@ function testStructureAndNoAws() {
     'frontend/src/components/ResultsPanel.jsx',
     'frontend/src/components/Modals.jsx',
     'frontend/src/components/LatticeLoader.jsx',
+    'frontend/src/components/SpotlightCard.jsx',
+    'frontend/src/components/ShinyText.jsx',
     'frontend/src/data/sampleResponses.json',
     'samples/README.md',
     'frontend/src/utils/samples.js',

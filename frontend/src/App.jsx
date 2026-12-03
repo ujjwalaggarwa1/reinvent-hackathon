@@ -485,6 +485,15 @@ export default function App() {
     }
   };
 
+  const handleToggleTheme = () => {
+    const root = document.documentElement;
+    root.classList.add('theme-transitioning');
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+    setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+    }, 260);
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <TopBar
@@ -493,7 +502,7 @@ export default function App() {
         hasServerKey={hasServerKey}
         isScanning={isScanning}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={handleToggleTheme}
         showSettings={showSettings}
         onToggleSettings={() => setShowSettings((prev) => !prev)}
       />

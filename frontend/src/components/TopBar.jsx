@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ShinyText from './ShinyText.jsx';
 
 export default function TopBar({
   apiKey,
@@ -38,8 +39,11 @@ export default function TopBar({
             <h1 className="m-0 text-lg font-bold tracking-tight text-ink">
               FinePrint BS-Detector
             </h1>
-            <p className="m-0 text-xs text-ink-secondary">
-              Point your camera or drop a contract. We highlight the sneaky traps in plain English.
+            <p className="m-0 text-xs">
+              <ShinyText
+                text="Point your camera or drop a contract. We highlight the sneaky traps in plain English."
+                speed={5}
+              />
             </p>
           </div>
         </div>
