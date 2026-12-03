@@ -4,6 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { createBackendServer, loadEnvFile } from '../backend/server.mjs';
 import { DOCS, wrapLines } from '../frontend/src/utils/samples.js';
+import {
+  computeContentHash,
+  getCachedAnalysis,
+  getLastCachedResponse,
+  saveCachedAnalysis
+} from '../frontend/src/utils/docCache.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -23,7 +29,8 @@ function testStructureAndNoAws() {
     'frontend/src/components/Modals.jsx',
     'frontend/src/utils/samples.js',
     'frontend/src/utils/geminiClient.js',
-    'frontend/src/utils/canvasOverlay.js'
+    'frontend/src/utils/canvasOverlay.js',
+    'frontend/src/utils/docCache.js'
   ];
 
   for (const rel of requiredFiles) {
@@ -118,8 +125,35 @@ async function testBackendEndpoints() {
   }
 }
 
+async function testDocCache() {
+  const h1 = await computeContentHash('contract-v1');
+  const h2 = await computeContentHash('contract-v1');
+  const h3 = await computeContentHash('contract-v2');
+  assert.equal(h1, h2, 'Identical documents must produce identical hashes');
+  assert.notEqual(h1, h3, 'Different documents must produce different hashes');
+
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v))
+  };
+
+  const samplePayload = { document_type: 'Test Contract', overall_bs_score: 75, clauses: [] };
+  saveCachedAnalysis(h1, samplePayload, { docTitle: 'Test Contract' }, mockStorage);
+
+  const recovered = getCachedAnalysis(h1, mockStorage);
+  assert.deepEqual(recovered, samplePayload);
+  assert.equal(getCachedAnalysis(h3, mockStorage), null);
+
+  const last = getLastCachedResponse(mockStorage);
+  assert.equal(last.hash, h1);
+  assert.deepEqual(last.analysis, samplePayload);
+  console.log('[PASS] SHA-256 document hashing and browser cache recovery verified');
+}
+
 testStructureAndNoAws();
 testSampleContracts();
 testLoadEnv();
+await testDocCache();
 await testBackendEndpoints();
 console.log('\nALL TESTS PASSED');

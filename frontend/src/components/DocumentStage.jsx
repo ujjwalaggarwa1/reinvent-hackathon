@@ -116,7 +116,7 @@ export default function DocumentStage({
 
   return (
     <section
-      className="flex min-h-0 flex-col gap-3 border-b border-subtle bg-page p-4 lg:border-r lg:border-b-0 lg:p-5"
+      className="flex min-h-0 flex-col gap-3 border-b border-subtle bg-page p-4 lg:h-full lg:border-r lg:border-b-0 lg:p-5"
       aria-label="Document Viewer"
     >
       {/* Toolbar */}

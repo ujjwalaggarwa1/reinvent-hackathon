@@ -16,7 +16,10 @@ export default function ResultsPanel({
   const warningCount = clauses.filter((c) => c.severity !== 'critical').length;
 
   return (
-    <aside className="flex min-h-0 flex-col bg-panel" aria-label="What We Found">
+    <aside
+      className="flex min-h-0 flex-col bg-panel lg:sticky lg:top-0 lg:h-full lg:overflow-hidden"
+      aria-label="What We Found"
+    >
       {/* Header */}
       <div className="flex items-start justify-between gap-3 border-b border-subtle px-5 py-4">
         <div>

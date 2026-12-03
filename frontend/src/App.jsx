@@ -10,6 +10,11 @@ import {
   fetchServerConfig,
   scanDocumentImage
 } from './utils/geminiClient.js';
+import {
+  computeContentHash,
+  getCachedAnalysis,
+  saveCachedAnalysis
+} from './utils/docCache.js';
 import { renderSample, renderTextAsDocument } from './utils/samples.js';
 
 const STORAGE_KEY = 'bs_detector_gemini_api_key';
@@ -24,6 +29,7 @@ export default function App() {
   const [sourceMode, setSourceMode] = useState('sample');
   const [sampleKey, setSampleKey] = useState('saas');
   const [stillSrc, setStillSrc] = useState('');
+  const [currentDocHash, setCurrentDocHash] = useState('');
   const [sampleAnalysis, setSampleAnalysis] = useState(null);
   const [isWebcamActive, setIsWebcamActive] = useState(false);
 
@@ -100,6 +106,7 @@ export default function App() {
       stopWebcam();
       setSourceMode('sample');
       setSampleKey(key);
+      setCurrentDocHash(`sample:${key}`);
       const sample = renderSample(key);
       setStillSrc(sample.dataUrl);
       setSampleAnalysis(sample.analysis);
@@ -172,16 +179,27 @@ export default function App() {
       return;
     }
 
+    const hash = currentDocHash || (await computeContentHash(base64Jpeg));
+    setCurrentDocHash(hash);
+
+    const cached = getCachedAnalysis(hash);
+    if (cached) {
+      applyAnalysis(cached);
+      showToast('⚡ Loaded from browser cache (document unchanged — no API call)', 3200);
+      return;
+    }
+
     setIsScanning(true);
     try {
       const analysis = await scanDocumentImage(apiKey.trim(), base64Jpeg);
+      saveCachedAnalysis(hash, analysis, { docTitle });
       applyAnalysis(analysis);
     } catch (err) {
       showToast(`Scan error: ${err.message}`, 5500);
     } finally {
       setIsScanning(false);
     }
-  }, [apiKey, applyAnalysis, hasActiveKey, isScanning, sampleAnalysis, showToast, sourceMode, isWebcamActive]);
+  }, [apiKey, applyAnalysis, currentDocHash, docTitle, hasActiveKey, isScanning, sampleAnalysis, showToast, sourceMode, isWebcamActive]);
 
   useEffect(() => {
     if (!autoScan) return undefined;
@@ -212,6 +230,7 @@ export default function App() {
       });
       streamRef.current = stream;
       setSourceMode('webcam');
+      setCurrentDocHash('');
       setStillSrc('');
       setIsWebcamActive(true);
       clearResults();
@@ -231,10 +250,21 @@ export default function App() {
   const handleUploadFile = (file) => {
     stopWebcam();
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
+      const dataUrl = reader.result;
+      const hash = await computeContentHash(dataUrl);
       setSourceMode('image');
       setSampleAnalysis(null);
-      setStillSrc(reader.result);
+      setCurrentDocHash(hash);
+      setStillSrc(dataUrl);
+
+      const cached = getCachedAnalysis(hash);
+      if (cached) {
+        applyAnalysis(cached);
+        showToast('⚡ Recovered previous scan from browser cache (no API call)', 3500);
+        return;
+      }
+
       clearResults();
       setDocTitle(file.name);
       if (!hasActiveKey) {
@@ -244,13 +274,23 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  const handlePasteSubmit = (rawText) => {
+  const handlePasteSubmit = async (rawText) => {
     setPasteOpen(false);
     stopWebcam();
+    const hash = await computeContentHash(`text:${rawText}`);
     const rendered = renderTextAsDocument(rawText);
     setSourceMode('image');
     setSampleAnalysis(null);
+    setCurrentDocHash(hash);
     setStillSrc(rendered.dataUrl);
+
+    const cached = getCachedAnalysis(hash);
+    if (cached) {
+      applyAnalysis(cached);
+      showToast('⚡ Recovered previous scan from browser cache (no API call)', 3500);
+      return;
+    }
+
     clearResults();
     setDocTitle('Pasted Contract Text');
     if (!hasActiveKey) {
@@ -388,7 +428,7 @@ export default function App() {
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       />
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.9fr)]">
+      <main className="grid min-h-0 flex-1 grid-cols-1 lg:h-[calc(100vh-69px)] lg:grid-cols-[minmax(0,1.4fr)_minmax(360px,0.9fr)] lg:overflow-hidden">
         <DocumentStage
           sourceMode={sourceMode}
           sampleKey={sampleKey}
