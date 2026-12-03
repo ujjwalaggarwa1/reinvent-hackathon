@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "feat(ui): add ClauseLens SVG favicon and Pages copy step"
+$CommitMessage = "feat(samples): support hardcoded samples on Pages and reformat README"
 
 $ErrorActionPreference = "Stop"
 

@@ -1,48 +1,87 @@
-# 🔍 ClauseLens — The Predatory Clause Translator
+<div align="center">
 
-> **Point your camera or drop any contract. We highlight the sneaky traps in plain English and draft the email to push back.**
+# 🔍 ClauseLens
 
-Built for **Reinvent Hackathon** using **React + Vite + Tailwind CSS**, a standalone **Node.js backend**, and **Google Gemini 2.5 Flash** (`gemini-2.5-flash`) multimodal spatial OCR (`box_2d`)—with **zero AWS dependencies**.
+**Point your camera or drop any contract. ClauseLens highlights predatory fine-print traps in plain English and drafts the email to push back.**
 
----
+Built for **Reinvent Hackathon** · Zero AWS Dependencies · Powered by `gemini-2.5-flash` Spatial Vision (`box_2d`)
 
-## 📋 Project Details
-
-Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medical consent forms because they are deliberately written in dense legalese. **FinePrint BS-Detector** turns legal fine print into a plain-English visual scanner:
-
-- **Live Camera AR (`getUserMedia`)**: Hold any printed contract, receipt, or terms page up to your webcam (with optional **Auto-Check** every 4.5s).
-- **Multi-Source Input**: Supports **Drag-and-Drop / Image Upload**, **Paste Text** (rendered onto a crisp document sheet for spatial OCR), and **4 Built-in Example Contracts** (*Software Terms*, *Gym Membership*, *Medical Consent*, *Apartment Lease*).
-- **Spatial Bounding Boxes (`box_2d`)**: Draws glowing **red** (`Big Trap`) and **amber** (`Watch Out`) highlights directly over dangerous paragraphs, aligned to `[ymin, xmin, ymax, xmax]` normalized `0–1000` coordinates.
-- **3-Second Verdict Banner**: Displays an instant decision (*"Don't sign this yet"*, *"Read these catches first"*, or *"Looks mostly fair"*), a `0–100` Risk Score, and a 1-click **✉️ Say No** button.
-- **Plain-English Trap Cards**: Each card leads with a 1-sentence explanation, financial sting, **Quick fix**, and collapsible fine-print quote so busy users aren't overwhelmed.
-- **Read Aloud (Play / Pause / Stop)**: Reads detected traps out loud via the browser Web Speech API with **Play**, **Pause/Resume**, and **Stop** controls.
-- **Light & Dark Themes**: Instant `☀️ Light` / `🌙 Dark` toggle powered solely by `:root` and `.dark` CSS variables mapped into Tailwind CSS v4, with a synchronized `240ms` `.theme-transitioning` wave so all surfaces, borders, and text shift together.
-- **React Bits UI Components**: Uses `LatticeLoader` (progress + stopwatch), `SpotlightCard` (cursor-following radial spotlight on trap cards), and `ShinyText` (header subtitle sweep) in JavaScript + Tailwind CSS.
-- **Sticky Scrollable Trap Feed**: Desktop split view keeps the trap panel sticky and internally scrollable so neither column leaves dead space.
-- **SHA-256 Browser Cache & Deterministic Scoring**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`. Fresh Gemini calls use `temperature: 0`, `seed: 42`, a strict severity rubric, and `normalizeAnalysisDeterministically()` so identical clauses always produce the exact same Risk Score, verdict, and top-to-bottom order.
-- **Automatic Own-Key Fallback**: If the backend or Gemini model is busy (`429`/`502`/`503`) or unreachable, the `⚙️ API Key` drawer opens automatically and user-provided keys bypass the proxy to call Gemini directly.
-- **LatticeLoader (`React Bits`)**: Displays a live animated 3x3 lattice progress indicator with stopwatch (`Checking document` / `Writing email` -> `Checked in X.Xs` / `Failed after X.Xs`) whenever waiting on Gemini or slow networks.
-- **Custom `samples/` One-Time Hardcoding**: Drop any contract image (`.png`, `.jpg`, `.jpeg`, `.webp`) or `.txt` contract into `samples/` to show it in the dropdown; `.txt` files render onto a document sheet, and the very first scan calls Gemini once and permanently hardcodes the response into `frontend/src/data/sampleResponses.json`.
-- **Actionable Counter-Moves**:
-  - **✉️ Help Me Say No**: Drafts a ready-to-send opt-out or contract redline email (powered by `gemini-2.5-flash` or demo templates).
-  - **💾 Save Image**: Exports `bs-detector-annotated.png` with highlighted boxes baked onto the document.
+</div>
 
 ---
 
-## 🛠️ Tech Stack
+## 📑 Index
 
-- **Frontend:** React 19, Vite 6, Tailwind CSS v4, accessible shadcn-style UI primitives, and React Bits (`GlareHover`, `CountUp`, `SpotlightCard`, `LatticeLoader`, `ShinyText`)
-- **Backend:** Standalone Node.js HTTP proxy (`gemini-2.5-flash`) with `.env` key management and custom `samples/` one-time hardcoding
-- **Browser APIs:** `getUserMedia` (Live Camera AR), Canvas 2D (`box_2d` spatial overlay & export), Web Crypto (`SHA-256` caching), Web Speech API (Read Aloud)
-- **Zero AWS Dependencies**
+- [Overview](#-overview)
+- [Quick Start](#-quick-start)
+- [Architecture & How It Works](#️-architecture--how-it-works)
+- [Directory Structure](#-directory-structure)
+- [API Payloads & Master Prompts](#-api-payloads--master-prompts)
+- [Verification & Branching](#-verification--branching)
+- [Tech Stack](#️-tech-stack)
+- [Contributors](#-contributors)
 
 ---
 
-## 👥 Contributors
+## 📋 Overview
 
-- **Ujjwal** ([@ujjwalaggarwa1](https://github.com/ujjwalaggarwa1))
-- **Ishita**
-- **Sukhdeep**
+Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medical consent forms because they are intentionally written in dense legalese. **ClauseLens** turns legal fine print into an instant visual scanner:
+
+| Capability | What It Does |
+| :--- | :--- |
+| **Live Camera AR** | Scan printed contracts via webcam (`getUserMedia`) with optional **Auto-Check** every 4.5s. |
+| **Multi-Source Input** | Supports drag-and-drop image upload, **Paste Text** (rendered onto a crisp document sheet), 4 built-in example contracts, and custom `samples/` files. |
+| **Spatial Bounding Boxes** | Draws glowing **red** (`Big Trap`) and **amber** (`Watch Out`) highlights directly over dangerous clauses using normalized `0–1000` `box_2d` coordinates. |
+| **3-Second Verdict** | Displays an instant decision (*"Don't sign this yet"*, *"Read these catches first"*, or *"Looks mostly fair"*), a deterministic `0–100` Risk Score (`CountUp`), and a 1-click **Say No** button. |
+| **Plain-English Trap Cards** | Leads with a 1-sentence explanation, financial impact tag, **Quick fix**, and collapsible fine-print quote inside `SpotlightCard`s. |
+| **Actionable Pushback** | Drafts a ready-to-send opt-out / redline email via `gemini-2.5-flash` (with offline templates) and exports `bs-detector-annotated.png`. |
+| **Read Aloud** | Reads detected traps out loud via the Web Speech API with **Play**, **Pause/Resume**, and **Stop** controls. |
+| **Fast & Resilient** | Uses `SHA-256` browser response caching (`localStorage`), deterministic scoring, Light & Dark themes (`:root` / `.dark`), and automatic personal API key fallback on static Pages. |
+
+---
+
+## 🚀 Quick Start
+
+### 1. Install Dependencies
+```powershell
+npm --prefix frontend install
+```
+
+### 2. Configure Environment
+Copy `.env.example` to `.env` and add your key from [Google AI Studio](https://aistudio.google.com/apikey):
+```env
+GEMINI_API_KEY=AIza...your_key_here
+PORT=8000
+BACKEND_PORT=8001
+```
+
+### 3. Run Locally (Two Terminals)
+```powershell
+# Terminal 1 — Backend API proxy (:8001)
+npm run dev:backend
+
+# Terminal 2 — Frontend Vite dev server (:8000)
+npm run dev:frontend
+```
+
+Open **`http://127.0.0.1:8000/`** in your browser.
+
+---
+
+## ⚙️ Architecture & How It Works
+
+```text
+Browser (React + Vite :8000) ──▶ /api/* proxy ──▶ Node Backend (:8001) ──▶ Gemini 2.5 Flash
+         │                                                 │
+         ├── SHA-256 localStorage Cache                    ├── .env Key Management
+         ├── Direct Personal-Key Fallback (Pages)          └── samples/ One-Time Hardcoding
+         └── Canvas 2D box_2d Spatial Overlay
+```
+
+1. **Document Capture (`App.jsx` & `samples.js`)**: Webcam frames, uploaded images, or pasted text (`renderTextAsDocument`) are drawn onto an offscreen `<canvas>` (capped at `1280px` max dimension) and encoded as base64 JPEG.
+2. **Backend Proxy (`backend/server.mjs`)**: Serves `/api/health`, `/api/config`, `/api/samples`, `/api/samples/hardcode`, and forwards `/api/gemini` to `gemini-2.5-flash:generateContent` using `.env` or `X-Gemini-Api-Key`.
+3. **Static Pages Fallback (`geminiClient.js`)**: When hosted statically (e.g., GitHub Pages) or when `/api/samples` is unreachable, `fetchCustomSamples()` falls back to hardcoded entries in `frontend/src/data/sampleResponses.json` and `./samples/<filename>`, while user-provided API keys call Gemini directly.
+4. **Spatial Coordinate Mapping (`canvasOverlay.js`)**: `getRenderedMediaRect()` maps normalized `[ymin, xmin, ymax, xmax]` boxes to exact pixel coordinates inside `object-fit: contain` media with synchronized hover/click/keyboard hit-testing.
 
 ---
 
@@ -58,8 +97,9 @@ reinvent-hackathon/
 │   │   └── favicon.svg           # ClauseLens SVG favicon
 │   ├── index.html                # React entry HTML
 │   ├── components.json           # shadcn/ui & @react-bits MCP registry config
-│   ├── package.json              # React 19, Vite 6, Tailwind CSS v4
-│   ├── vite.config.mjs           # Vite dev/preview server (:8000) proxying /api -> :8001
+│   ├── jsconfig.json             # Path alias (@/* -> ./src/*) for shadcn CLI
+│   ├── package.json              # React 19, Vite 6, Tailwind CSS v4, motion
+│   ├── vite.config.mjs           # Vite dev/preview server (:8000) proxying /api & /samples -> :8001
 │   └── src/
 │       ├── main.jsx              # React root mount
 │       ├── App.jsx               # Main state, camera, Read Aloud, theme & scan orchestration
@@ -79,56 +119,36 @@ reinvent-hackathon/
 │       │   ├── SpotlightCard.jsx # React Bits cursor-tracking spotlight trap cards
 │       │   └── ShinyText.jsx     # React Bits metallic text sweep component
 │       ├── data/
-│       │   └── sampleResponses.json # Permanently hardcoded responses for custom samples/ images
+│       │   └── sampleResponses.json # Permanently hardcoded responses for custom samples/ files
 │       └── utils/
 │           ├── samples.js        # 4 sample contracts + text-to-document canvas renderer
 │           ├── geminiClient.js   # /api/config, /api/gemini vision scan, direct fallback & email drafting
 │           ├── docCache.js       # SHA-256 document hashing & localStorage response recovery
 │           └── canvasOverlay.js  # Aspect-ratio-aware box_2d mapping & canvas hit-testing
 ├── samples/
-│   └── README.md                 # Drop custom sample contract images here (scanned once, then hardcoded)
+│   ├── google.txt                # Custom sample contract (hardcoded in sampleResponses.json)
+│   └── README.md                 # Drop custom sample contract images/text here
 ├── scripts/
-│   └── git-sync.ps1              # Helper script for micro-commit & push on dev (protects main & .env)
+│   └── git-sync.ps1              # Helper script for commit & push on dev (protects main & .env)
 ├── tests/
 │   └── verify.mjs                # Automated suite (structure, themes, samples, .env parser, backend API)
 ├── .env.example                  # Template for GEMINI_API_KEY, PORT, and BACKEND_PORT
-├── .gitignore                    # Protects .env*, node_modules/, dist/, .vite/, logs, and exports
-├── package.json                  # Root scripts: dev:backend, dev:frontend, build, test
+├── .gitignore                    # Protects .env*, node_modules/, dist/, .vite/, logs, and local skill caches
+├── package.json                  # Root scripts: dev:backend, dev:frontend, build, build:pages, test
 └── README.md                     # Project documentation
 ```
 
 ---
 
-## ⚙️ How It Works
+## 🔌 API Payloads & Master Prompts
 
-1. **Document Capture (`frontend/src/App.jsx` & `samples.js`)**:
-   - Frames from the live webcam (`<video>`), uploaded images (`<img>`), or pasted text (`renderTextAsDocument`) are drawn onto an offscreen `<canvas>` (capped at `1280px` max dimension) and encoded as base64 JPEG.
-2. **Separate Frontend & Backend Proxy (`frontend/vite.config.mjs` -> `backend/server.mjs`)**:
-   - Frontend runs on `http://127.0.0.1:8000` and proxies `/api/*` requests to the backend on `http://127.0.0.1:8001`.
-   - On startup, `GET /api/config` checks whether `GEMINI_API_KEY` is loaded from `.env`.
-   - `POST /api/gemini` attaches the `.env` key (or optional `X-Gemini-Api-Key` header override) and forwards requests to Google's `gemini-2.5-flash:generateContent` endpoint.
-3. **Spatial Coordinate Mapping (`canvasOverlay.js`)**:
-   - `getRenderedMediaRect()` computes the exact rendered rectangle of the `object-fit: contain` media inside the stage.
-   - Each normalized `[ymin, xmin, ymax, xmax]` (`0–1000`) box is mapped to pixel coordinates on `<canvas>`, supporting hover/click hit-testing synchronized with the right-hand card list.
-4. **Example / Demo Mode**:
-   - Without an API key, the 4 built-in contracts render with pre-measured pixel-accurate `box_2d` coordinates and fallback opt-out email templates so anyone can test immediately.
+<details>
+<summary><strong>1. Health, Config & Vision OCR Payload (<code>/api/health</code>, <code>/api/config</code>, <code>/api/gemini</code>)</strong></summary>
 
----
+- `GET /api/health` → `{ "ok": true, "service": "bs-detector-backend" }`
+- `GET /api/config` → `{ "hasServerKey": true, "model": "gemini-2.5-flash" }`
+- `POST /api/gemini` forwards to `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`:
 
-## 🔌 API Payload Structure
-
-### 1. Health & Config (`GET /api/health`, `GET /api/config`)
-```json
-{ "ok": true, "service": "bs-detector-backend" }
-```
-```json
-{ "hasServerKey": true, "model": "gemini-2.5-flash" }
-```
-
-### 2. Vision OCR & Trap Detection (`POST /api/gemini`)
-Forwarded to `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`:
-
-**Request Body**:
 ```json
 {
   "contents": [
@@ -162,24 +182,14 @@ Forwarded to `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5
               "severity": { "type": "STRING", "enum": ["critical", "warning"] },
               "category": { "type": "STRING" },
               "financial_risk": { "type": "STRING" },
-              "box_2d": {
-                "type": "ARRAY",
-                "items": { "type": "INTEGER" },
-                "minItems": 4,
-                "maxItems": 4
-              },
+              "box_2d": { "type": "ARRAY", "items": { "type": "INTEGER" }, "minItems": 4, "maxItems": 4 },
               "original_snippet": { "type": "STRING" },
               "street_translation": { "type": "STRING" },
               "counter_move": { "type": "STRING" }
             },
             "required": [
-              "severity",
-              "category",
-              "financial_risk",
-              "box_2d",
-              "original_snippet",
-              "street_translation",
-              "counter_move"
+              "severity", "category", "financial_risk", "box_2d",
+              "original_snippet", "street_translation", "counter_move"
             ]
           }
         }
@@ -190,31 +200,12 @@ Forwarded to `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5
 }
 ```
 
-**Response JSON (`candidates[0].content.parts[0].text`)**:
-```json
-{
-  "document_type": "CloudSync Enterprise SaaS Terms of Service",
-  "overall_bs_score": 88,
-  "overall_verdict": "REDLINE REQUIRED BEFORE SIGNING",
-  "clauses": [
-    {
-      "severity": "critical",
-      "category": "AUTO-RENEWAL TRAP",
-      "financial_risk": "+35% Annual Lock-in",
-      "box_2d": [324, 91, 412, 909],
-      "original_snippet": "Subscriptions automatically renew for successive 12-month periods...",
-      "street_translation": "They will auto-charge you for a full extra year at a 35% markup unless you mail a physical letter 60 days early.",
-      "counter_move": "Strike Section 2 and require 30-day email cancellation notice."
-    }
-  ]
-}
-```
+</details>
 
----
+<details>
+<summary><strong>2. Master Prompts (<code>frontend/src/utils/geminiClient.js</code>)</strong></summary>
 
-## 🧠 Master Prompt
-
-### Spatial Clause Detection Prompt (`frontend/src/utils/geminiClient.js`)
+**Spatial Clause Detection Prompt:**
 ```text
 You are "The Predatory Clause Translator", a consumer-rights legal BS-detector.
 Inspect the document image and locate predatory, sneaky, or anti-consumer clauses
@@ -226,7 +217,7 @@ For each clause, provide:
 - counter_move: one actionable redline or opt-out demand.
 ```
 
-### Opt-Out / Redline Email Prompt (`frontend/src/utils/geminiClient.js`)
+**Opt-Out / Redline Email Prompt:**
 ```text
 Write a concise, firm, polite consumer opt-out / contract redline email for "<document_type>".
 Include a clear Subject line, bulleted demands for each clause below, and a signature placeholder.
@@ -234,38 +225,45 @@ Clauses to challenge:
 [{"category": "...", "issue": "...", "demanded_change": "..."}]
 ```
 
----
-
-## 🚀 Setup & Run Locally
-
-1. **Install frontend dependencies**:
-   ```powershell
-   npm --prefix frontend install
-   ```
-2. **Configure `.env`** (copy `.env.example` to `.env` and add your free key from [Google AI Studio](https://aistudio.google.com/apikey)):
-   ```env
-   GEMINI_API_KEY=AIza...your_key_here
-   PORT=8000
-   BACKEND_PORT=8001
-   ```
-3. **Start Backend & Frontend** (in two terminals):
-   ```powershell
-   npm run dev:backend
-   ```
-   ```powershell
-   npm run dev:frontend
-   ```
-4. Open **`http://127.0.0.1:8000/`** (or `http://localhost:8000/`) in your browser.
+</details>
 
 ---
 
 ## 🧪 Verification & Branching
 
-- `main`: Production/hosted branch.
-- `dev`: Active development branch (merged into `main` when ready).
+- **`main`**: Production / GitHub Pages hosted branch.
+- **`dev`**: Active development branch (merged into `main` when ready).
 
 ```powershell
-npm test         # Runs tests/verify.mjs
-npm run build    # Builds frontend/dist/
-npm run build:pages  # Builds frontend and outputs root index.html + assets/ for GitHub Pages
+npm test             # Runs tests/verify.mjs
+npm run build        # Builds frontend/dist/
+npm run build:pages  # Builds frontend and outputs root index.html, favicon.svg & assets/ for GitHub Pages
 ```
+
+---
+
+## 🛠️ Tech Stack
+
+<p>
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 6" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Google_Gemini_2.5_Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini 2.5 Flash" />
+  <img src="https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" alt="shadcn/ui" />
+  <img src="https://img.shields.io/badge/React_Bits-11131A?style=for-the-badge&logo=react&logoColor=18D28B" alt="React Bits" />
+</p>
+
+- **Frontend:** React 19, Vite 6, Tailwind CSS v4, accessible shadcn-style UI primitives, and React Bits (`GlareHover`, `CountUp`, `SpotlightCard`, `LatticeLoader`, `ShinyText`)
+- **Backend:** Standalone Node.js HTTP proxy (`gemini-2.5-flash`) with `.env` key management and custom `samples/` one-time hardcoding
+- **Browser APIs:** `getUserMedia` (Live Camera AR), Canvas 2D (`box_2d` spatial overlay & export), Web Crypto (`SHA-256` caching), Web Speech API (Read Aloud)
+- **Zero AWS Dependencies**
+
+---
+
+## 👥 Contributors
+
+- **Ujjwal** ([@ujjwalaggarwa1](https://github.com/ujjwalaggarwa1))
+- **Ishita**
+- **Sukhdeep**

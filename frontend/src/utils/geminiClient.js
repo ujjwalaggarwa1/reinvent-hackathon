@@ -1,3 +1,5 @@
+import sampleResponses from '../data/sampleResponses.json' with { type: 'json' };
+
 const DIRECT_GEMINI_ENDPOINT =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
@@ -11,14 +13,24 @@ export async function fetchServerConfig() {
   }
 }
 
+function getStaticHardcodedSamples() {
+  return Object.entries(sampleResponses || {}).map(([filename, hardcodedAnalysis]) => ({
+    id: `custom:${filename}`,
+    filename,
+    type: filename.toLowerCase().endsWith('.txt') ? 'text' : 'image',
+    url: `./samples/${encodeURIComponent(filename)}`,
+    hardcodedAnalysis
+  }));
+}
+
 export async function fetchCustomSamples() {
   try {
     const res = await fetch('/api/samples');
-    if (!res.ok) return [];
+    if (!res.ok) return getStaticHardcodedSamples();
     const data = await res.json();
-    return Array.isArray(data.samples) ? data.samples : [];
+    return Array.isArray(data.samples) ? data.samples : getStaticHardcodedSamples();
   } catch {
-    return [];
+    return getStaticHardcodedSamples();
   }
 }
 
