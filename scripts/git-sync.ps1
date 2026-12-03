@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "feat(ui): polish frontend with Taste Skill, GlareHover, and CountUp"
+$CommitMessage = "chore(brand): rename app to ClauseLens"
 
 $ErrorActionPreference = "Stop"
 

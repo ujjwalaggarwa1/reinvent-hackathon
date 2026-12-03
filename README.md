@@ -1,4 +1,4 @@
-# 🔍 FinePrint BS-Detector — The Predatory Clause Translator
+# 🔍 ClauseLens — The Predatory Clause Translator
 
 > **Point your camera or drop any contract. We highlight the sneaky traps in plain English and draft the email to push back.**
 

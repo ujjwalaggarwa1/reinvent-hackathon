@@ -44,7 +44,7 @@ export default function TopBar({
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
               <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
-                FinePrint BS-Detector
+                ClauseLens
               </h1>
               <Badge variant={isLiveReady ? 'success' : 'warning'} className="hidden sm:inline-flex">
                 <span
