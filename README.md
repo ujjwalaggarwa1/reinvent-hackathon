@@ -16,6 +16,9 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 - **Plain-English Translation & Risk Score**: Translates each trap into one blunt sentence, estimates financial exposure, shows a **"What to do"** tip, and displays a `0–100` **Risk Score**.
 - **Read Aloud (Play / Pause / Stop)**: Reads detected traps out loud via the browser Web Speech API with **Play**, **Pause/Resume**, and **Stop** controls.
 - **Light & Dark Themes**: Instant `☀️ Light` / `🌙 Dark` toggle powered solely by `:root` and `.dark` CSS variables mapped into Tailwind CSS v4.
+- **Sticky Scrollable Trap Feed**: Desktop split view keeps the trap panel sticky and internally scrollable so neither column leaves dead space.
+- **SHA-256 Browser Cache**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`.
+- **Automatic Own-Key Fallback**: If the backend or Gemini model is busy (`429`/`502`/`503`) or unreachable, the `⚙️ API Key` drawer opens automatically and user-provided keys bypass the proxy to call Gemini directly.
 - **Actionable Counter-Moves**:
   - **✉️ Help Me Say No**: Drafts a ready-to-send opt-out or contract redline email (powered by `gemini-2.5-flash` or demo templates).
   - **💾 Save Image**: Exports `bs-detector-annotated.png` with highlighted boxes baked onto the document.
@@ -52,7 +55,8 @@ reinvent-hackathon/
 │       │   └── Modals.jsx        # PasteTextModal & FightBackModal
 │       └── utils/
 │           ├── samples.js        # 4 sample contracts + text-to-document canvas renderer
-│           ├── geminiClient.js   # /api/config, /api/gemini vision scan, and email drafting
+│           ├── geminiClient.js   # /api/config, /api/gemini vision scan, direct fallback & email drafting
+│           ├── docCache.js       # SHA-256 document hashing & localStorage response recovery
 │           └── canvasOverlay.js  # Aspect-ratio-aware box_2d mapping & canvas hit-testing
 ├── tests/
 │   └── verify.mjs                # Automated suite (structure, themes, samples, .env parser, backend API)
