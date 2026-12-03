@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { createAppServer, loadEnv } from '../server.mjs';
+import { DOCS, wrapLines } from '../samples.js';
 
-const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 function testDomWiring() {
@@ -25,7 +24,6 @@ function testDomWiring() {
 }
 
 function testSampleContracts() {
-  const { DOCS, wrapLines } = require(path.join(ROOT, 'samples.js'));
   const keys = Object.keys(DOCS);
   assert.ok(keys.length >= 4, 'Expected at least 4 sample contracts');
 

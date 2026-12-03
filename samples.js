@@ -3,8 +3,7 @@
  * records exact normalized [ymin, xmin, ymax, xmax] (0-1000) coordinates
  * for each predatory paragraph so Demo Mode aligns pixel-for-pixel.
  */
-(function (root) {
-  const DOCS = {
+const DOCS = {
     saas: {
       title: 'CloudSync Enterprise SaaS Terms of Service',
       bsScore: 88,
@@ -354,9 +353,8 @@
   }
 
   const api = { DOCS, wrapLines, renderSample, renderTextAsDocument };
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = api;
-  } else {
-    root.SampleContracts = api;
+  if (typeof window !== 'undefined') {
+    window.SampleContracts = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis);
+
+export { DOCS, wrapLines, renderSample, renderTextAsDocument };

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const GEMINI_ENDPOINT =
+export const GEMINI_ENDPOINT =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
 const MIME_TYPES = {
@@ -38,7 +38,7 @@ export function loadEnv(envPath = path.join(__dirname, '.env')) {
   return vars;
 }
 
-function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
+export function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
