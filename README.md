@@ -54,6 +54,8 @@ reinvent-hackathon/
 │   ├── package.json              # Backend service manifest
 │   └── server.mjs                # Standalone Node HTTP server (.env loader + /api/gemini proxy on :8001)
 ├── frontend/
+│   ├── public/
+│   │   └── favicon.svg           # ClauseLens SVG favicon
 │   ├── index.html                # React entry HTML
 │   ├── components.json           # shadcn/ui & @react-bits MCP registry config
 │   ├── package.json              # React 19, Vite 6, Tailwind CSS v4

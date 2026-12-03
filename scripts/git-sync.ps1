@@ -2,7 +2,7 @@
 # Update $CommitMessage below before running:
 #   .\scripts\git-sync.ps1
 
-$CommitMessage = "chore(gitignore): ignore local AI skill folders and IDE caches"
+$CommitMessage = "feat(ui): add ClauseLens SVG favicon and Pages copy step"
 
 $ErrorActionPreference = "Stop"
 
