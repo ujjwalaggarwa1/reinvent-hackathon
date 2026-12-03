@@ -27,6 +27,7 @@ function testStructureAndNoAws() {
     'frontend/src/components/DocumentStage.jsx',
     'frontend/src/components/ResultsPanel.jsx',
     'frontend/src/components/Modals.jsx',
+    'frontend/src/components/LatticeLoader.jsx',
     'frontend/src/utils/samples.js',
     'frontend/src/utils/geminiClient.js',
     'frontend/src/utils/canvasOverlay.js',

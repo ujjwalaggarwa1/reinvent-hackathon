@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import LatticeLoader from './LatticeLoader.jsx';
 
 export function PasteTextModal({ isOpen, onClose, onSubmit }) {
   const [text, setText] = useState('');
@@ -64,7 +65,7 @@ export function PasteTextModal({ isOpen, onClose, onSubmit }) {
   );
 }
 
-export function FightBackModal({ isOpen, content, hint, onClose }) {
+export function FightBackModal({ isOpen, isDrafting, content, hint, onClose }) {
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
@@ -105,9 +106,26 @@ export function FightBackModal({ isOpen, content, hint, onClose }) {
           </button>
         </div>
 
-        <pre className="m-0 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-subtle bg-page p-3.5 text-xs leading-relaxed text-ink">
-          {content}
-        </pre>
+        {isDrafting ? (
+          <div className="flex min-h-36 items-center justify-center rounded-lg border border-subtle bg-page p-6">
+            <LatticeLoader
+              status="working"
+              label="Writing email"
+              pattern="orbit"
+              grid={3}
+              shape="round"
+              cellSize={7}
+              gap={3}
+              fontSize={14}
+              glow
+              showTimer
+            />
+          </div>
+        ) : (
+          <pre className="m-0 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-subtle bg-page p-3.5 text-xs leading-relaxed text-ink">
+            {content}
+          </pre>
+        )}
 
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-ink-muted">{hint}</span>

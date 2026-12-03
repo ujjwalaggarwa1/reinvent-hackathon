@@ -42,18 +42,25 @@ export default function App() {
   const [activeClauseIndex, setActiveClauseIndex] = useState(-1);
 
   const [isScanning, setIsScanning] = useState(false);
+  const [loaderStatus, setLoaderStatus] = useState('idle'); // 'idle' | 'working' | 'done' | 'error'
   const [autoScan, setAutoScan] = useState(false);
   const [speechState, setSpeechState] = useState('idle'); // 'idle' | 'playing' | 'paused'
   const [toastMessage, setToastMessage] = useState('');
 
   const [pasteOpen, setPasteOpen] = useState(false);
-  const [fightBack, setFightBack] = useState({ open: false, content: '', hint: '' });
+  const [fightBack, setFightBack] = useState({
+    open: false,
+    isDrafting: false,
+    content: '',
+    hint: ''
+  });
 
   const videoRef = useRef(null);
   const imgRef = useRef(null);
   const streamRef = useRef(null);
   const cardRefs = useRef([]);
   const toastTimerRef = useRef(null);
+  const loaderTimerRef = useRef(null);
 
   const hasActiveKey = Boolean(apiKey.trim() || hasServerKey);
 
@@ -164,10 +171,14 @@ export default function App() {
 
     if (!hasActiveKey) {
       if (sourceMode === 'sample' && sampleAnalysis) {
+        clearTimeout(loaderTimerRef.current);
         setIsScanning(true);
+        setLoaderStatus('working');
         setTimeout(() => {
           applyAnalysis(sampleAnalysis);
           setIsScanning(false);
+          setLoaderStatus('done');
+          loaderTimerRef.current = setTimeout(() => setLoaderStatus('idle'), 3500);
         }, 650);
         return;
       }
@@ -191,18 +202,23 @@ export default function App() {
       return;
     }
 
+    clearTimeout(loaderTimerRef.current);
     setIsScanning(true);
+    setLoaderStatus('working');
     try {
       const analysis = await scanDocumentImage(apiKey.trim(), base64Jpeg);
       saveCachedAnalysis(hash, analysis, { docTitle });
       applyAnalysis(analysis);
+      setLoaderStatus('done');
     } catch (err) {
       if (isBackendBusyOrKeyIssue(err)) {
         setShowSettings(true);
       }
+      setLoaderStatus('error');
       showToast(`Scan error: ${err.message}`, 6000);
     } finally {
       setIsScanning(false);
+      loaderTimerRef.current = setTimeout(() => setLoaderStatus('idle'), 4000);
     }
   }, [apiKey, applyAnalysis, currentDocHash, docTitle, hasActiveKey, isScanning, sampleAnalysis, showToast, sourceMode, isWebcamActive]);
 
@@ -389,27 +405,28 @@ export default function App() {
       return;
     }
 
-    setFightBack({
-      open: true,
-      content: 'Writing your email...',
-      hint: hasActiveKey
-        ? 'Drafting with Gemini 2.5 Flash...'
-        : 'Example template (add GEMINI_API_KEY in .env for custom AI drafting)'
-    });
-
     if (!hasActiveKey) {
       setFightBack({
         open: true,
+        isDrafting: false,
         content: buildFallbackEmail(docTitle, targetClauses),
         hint: 'Example template — copy and customize before sending'
       });
       return;
     }
 
+    setFightBack({
+      open: true,
+      isDrafting: true,
+      content: '',
+      hint: 'Drafting with Gemini 2.5 Flash...'
+    });
+
     try {
       const email = await draftFightBackEmail(apiKey.trim(), docTitle, targetClauses);
       setFightBack({
         open: true,
+        isDrafting: false,
         content: email,
         hint: 'Written by Gemini 2.5 Flash — review before sending'
       });
@@ -419,6 +436,7 @@ export default function App() {
       }
       setFightBack({
         open: true,
+        isDrafting: false,
         content: buildFallbackEmail(docTitle, targetClauses),
         hint: `Using fallback template (${err.message})`
       });
@@ -450,6 +468,7 @@ export default function App() {
           activeClauseIndex={activeClauseIndex}
           onSelectClause={handleSelectClause}
           isScanning={isScanning}
+          loaderStatus={loaderStatus}
           autoScan={autoScan}
           onToggleAutoScan={handleToggleAutoScan}
           onToggleCamera={handleToggleCamera}
@@ -485,6 +504,7 @@ export default function App() {
 
       <FightBackModal
         isOpen={fightBack.open}
+        isDrafting={fightBack.isDrafting}
         content={fightBack.content}
         hint={fightBack.hint}
         onClose={() => setFightBack((prev) => ({ ...prev, open: false }))}

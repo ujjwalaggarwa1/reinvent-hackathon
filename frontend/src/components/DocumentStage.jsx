@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import LatticeLoader from './LatticeLoader.jsx';
 import {
   drawBoxesOnContext,
   findClauseAtPoint,
@@ -16,6 +17,7 @@ export default function DocumentStage({
   activeClauseIndex,
   onSelectClause,
   isScanning,
+  loaderStatus,
   autoScan,
   onToggleAutoScan,
   onToggleCamera,
@@ -295,6 +297,29 @@ export default function DocumentStage({
               </span>
               <strong>Let go to check this document for traps</strong>
             </div>
+          </div>
+        )}
+
+        {loaderStatus && loaderStatus !== 'idle' && (
+          <div className="absolute top-3.5 left-3.5 z-10 rounded-lg border border-strong bg-panel/95 px-3.5 py-2 text-ink shadow-lg backdrop-blur-xs">
+            <LatticeLoader
+              status={loaderStatus}
+              label="Checking document"
+              doneLabel="Checked in"
+              errorLabel="Failed after"
+              pattern="orbit"
+              grid={3}
+              shape="round"
+              doneColor="#22c55e"
+              errorColor="#ef4444"
+              cellSize={6}
+              gap={2}
+              fontSize={13}
+              step={90}
+              idleOpacity={0.18}
+              glow
+              showTimer
+            />
           </div>
         )}
 

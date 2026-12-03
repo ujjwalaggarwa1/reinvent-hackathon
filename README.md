@@ -19,6 +19,7 @@ Nobody reads 15-page Terms of Service, gym contracts, apartment leases, or medic
 - **Sticky Scrollable Trap Feed**: Desktop split view keeps the trap panel sticky and internally scrollable so neither column leaves dead space.
 - **SHA-256 Browser Cache**: Hashes uploaded photos, pasted text, and frames with Web Crypto `SHA-256` (`docCache.js`) so unchanged documents recover instantly from `localStorage` without hitting `/api/gemini`.
 - **Automatic Own-Key Fallback**: If the backend or Gemini model is busy (`429`/`502`/`503`) or unreachable, the `⚙️ API Key` drawer opens automatically and user-provided keys bypass the proxy to call Gemini directly.
+- **LatticeLoader (`React Bits`)**: Displays a live animated 3x3 lattice progress indicator with stopwatch (`Checking document` / `Writing email` -> `Checked in X.Xs` / `Failed after X.Xs`) whenever waiting on Gemini or slow networks.
 - **Actionable Counter-Moves**:
   - **✉️ Help Me Say No**: Drafts a ready-to-send opt-out or contract redline email (powered by `gemini-2.5-flash` or demo templates).
   - **💾 Save Image**: Exports `bs-detector-annotated.png` with highlighted boxes baked onto the document.
@@ -52,7 +53,8 @@ reinvent-hackathon/
 │       │   ├── TopBar.jsx        # Header, status pill, Light/Dark toggle, collapsible API Key drawer
 │       │   ├── DocumentStage.jsx # Camera/Upload/Paste/Examples toolbar, Read Aloud controls, AR canvas
 │       │   ├── ResultsPanel.jsx  # Risk Score, Big Traps / Watch Outs counts, interactive trap cards
-│       │   └── Modals.jsx        # PasteTextModal & FightBackModal
+│       │   ├── Modals.jsx        # PasteTextModal & FightBackModal (with LatticeLoader)
+│       │   └── LatticeLoader.jsx # Animated React Bits lattice status & stopwatch loader
 │       └── utils/
 │           ├── samples.js        # 4 sample contracts + text-to-document canvas renderer
 │           ├── geminiClient.js   # /api/config, /api/gemini vision scan, direct fallback & email drafting
